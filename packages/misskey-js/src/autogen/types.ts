@@ -3637,7 +3637,7 @@ export type paths = {
          * notes/hanamisearch-v1
          * @description No description provided.
          *
-         *     **Credential required**: *No*
+         *     **Credential required**: *Yes* / **Permission**: *read:account*
          */
         post: operations['notes___hanamisearch-v1'];
     };
@@ -3736,7 +3736,7 @@ export type paths = {
          * notes/search
          * @description No description provided.
          *
-         *     **Credential required**: *No*
+         *     **Credential required**: *Yes* / **Permission**: *read:account*
          */
         post: operations['notes___search'];
     };

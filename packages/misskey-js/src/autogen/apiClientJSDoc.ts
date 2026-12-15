@@ -4430,7 +4430,7 @@ declare module '../api.js' {
     /**
      * No description provided.
      * 
-     * **Credential required**: *No*
+     * **Credential required**: *Yes* / **Permission**: *read:account*
      */
     request<E extends 'notes/hanamisearch-v1', P extends Endpoints[E]['req']>(
       endpoint: E,
@@ -4551,7 +4551,7 @@ declare module '../api.js' {
     /**
      * No description provided.
      * 
-     * **Credential required**: *No*
+     * **Credential required**: *Yes* / **Permission**: *read:account*
      */
     request<E extends 'notes/search', P extends Endpoints[E]['req']>(
       endpoint: E,

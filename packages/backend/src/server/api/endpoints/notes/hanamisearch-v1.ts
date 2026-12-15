@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
 import { Injectable } from '@nestjs/common';
 import { Endpoint } from '@/server/api/endpoint-base.js';
 import { HanamiSearchService } from '@/core/hanamisearch/HanamiSearchService.js';
@@ -5,7 +10,8 @@ import { HanamiSearchService } from '@/core/hanamisearch/HanamiSearchService.js'
 export const meta = {
 	tags: ['notes'],
 
-	requireCredential: false,
+	requireCredential: true,
+	kind: 'read:account',
 	requiredRolePolicy: 'canSearchWithHanamiSearchV1',
 
 	res: {

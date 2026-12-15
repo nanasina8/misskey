@@ -6,10 +6,8 @@
 import { instance } from '@/instance.js';
 import { $i } from '@/i.js';
 
+// ノート検索の API（notes/search）はログイン必須なので、未ログインでは出さない
 export const notesSearchAvailable = (
-	// FIXME: instance.policies would be null in Vitest
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-	($i == null && instance.policies != null && instance.policies.canSearchNotes) ||
 	($i != null && $i.policies.canSearchNotes) ||
 	false
 ) as boolean;

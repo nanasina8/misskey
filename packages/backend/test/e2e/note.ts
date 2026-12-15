@@ -72,6 +72,20 @@ describe('Note', () => {
 		assert.strictEqual(resHanami.body[0].text, 'あ');
 	});
 
+	test('未ログインでは検索できない', async () => {
+		const res = await api('notes/search', {
+			query: 'あ',
+		});
+		const resHanami = await api('notes/hanamisearch-v1', {
+			query: 'あ',
+		});
+
+		assert.strictEqual(res.status, 401);
+		assert.strictEqual(res.body.error.code, 'CREDENTIAL_REQUIRED');
+		assert.strictEqual(resHanami.status, 401);
+		assert.strictEqual(resHanami.body.error.code, 'CREDENTIAL_REQUIRED');
+	});
+
 	test('ファイルを添付できる', async () => {
 		const file = await uploadUrl(alice, 'https://raw.githubusercontent.com/misskey-dev/misskey/develop/packages/backend/test/resources/192.jpg');
 
