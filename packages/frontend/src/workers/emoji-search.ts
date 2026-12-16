@@ -25,6 +25,16 @@ onmessage = async (event: MessageEvent) => {
 		return;
 	}
 
+	try {
+		await handleMessage(event);
+	} catch (err) {
+		// 応答を返さないと、呼んだ側が待ったままになる（検索なら結果が更新されなくなる）
+		console.error('[Emoji Search] failed to process message', event.data.type, err);
+		self.postMessage({ id: event.data.id, type: event.data.type, success: false });
+	}
+};
+
+async function handleMessage(event: MessageEvent) {
 	switch (event.data.type) {
 		case 'init': {
 			if (searchEngine) {
@@ -136,4 +146,4 @@ onmessage = async (event: MessageEvent) => {
 			break;
 		};
 	}
-};
+}

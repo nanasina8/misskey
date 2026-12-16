@@ -46,6 +46,21 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkEmoji class="emoji" :emoji="emoji.char"/>
 				</button>
 			</div>
+			<!-- カスタム絵文字の続き。標準絵文字が遠くならないよう後ろに置き、下までスクロールされたら足す -->
+			<div v-if="searchResultCustomMore.length > 0" class="body">
+				<button
+					v-for="emoji in searchResultCustomMore"
+					:key="emoji.name"
+					class="_button item"
+					:disabled="!canReact(emoji)"
+					:title="emoji.name"
+					tabindex="0"
+					@click="chosen(emoji, $event)"
+				>
+					<MkCustomEmoji class="emoji" :name="emoji.name" :fallbackToImage="true"/>
+				</button>
+			</div>
+			<div v-if="hasMoreSearchResultCustom" ref="moreSentinelEl" class="more" aria-hidden="true"></div>
 		</section>
 
 		<div v-if="tab === 'index'" class="group index">
@@ -116,7 +131,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { ref, useTemplateRef, computed, watch, onMounted } from 'vue';
+import { ref, shallowRef, useTemplateRef, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import * as Misskey from 'misskey-js';
 import {
 	emojilist,
@@ -139,7 +154,9 @@ import { store } from '@/store.js';
 import { customEmojiCategories, customEmojis, customEmojisMap } from '@/custom-emojis.js';
 import { $i } from '@/i.js';
 import { romajiIncludes } from '@/hana/scripts/romaji-includes.js';
-import { searchCustomEmojis } from '@/hana/scripts/emoji-search.js';
+import { searchCustomEmojisUnlimited } from '@/hana/scripts/emoji-search.js';
+import { emojiSearchQueries, normalizeEmojiSearchQuery, sortEmojisByUsage } from '@/hana/scripts/emoji-search-order.js';
+import { getEmojiUsage, refreshEmojiUsageIfStale } from '@/hana/scripts/emoji-usage.js';
 import { hanaStore } from '@/hana/store.js';
 import { checkReactionPermissions } from '@/utility/check-reaction-permissions.js';
 import { prefer } from '@/preferences.js';
@@ -189,8 +206,18 @@ const size = computed(() => emojiPickerScale.value);
 const width = computed(() => emojiPickerWidth.value);
 const height = computed(() => emojiPickerHeight.value);
 const q = ref<string>('');
-const searchResultCustom = ref<Misskey.entities.EmojiSimple[]>([]);
+/** カスタム絵文字の検索結果を一度に描画する数。これより先は、下までスクロールされるたびに同じ数ずつ足す */
+const SEARCH_RESULT_CUSTOM_CHUNK = 100;
+/** 一致したカスタム絵文字の全部（使われている順） */
+const searchResultCustomAll = shallowRef<Misskey.entities.EmojiSimple[]>([]);
+const searchResultCustomRenderCount = ref(SEARCH_RESULT_CUSTOM_CHUNK);
+/** 先頭のひとかたまり。標準絵文字の前に出す */
+const searchResultCustom = computed(() => searchResultCustomAll.value.slice(0, SEARCH_RESULT_CUSTOM_CHUNK));
+/** 続き。標準絵文字の後ろに出す */
+const searchResultCustomMore = computed(() => searchResultCustomAll.value.slice(SEARCH_RESULT_CUSTOM_CHUNK, searchResultCustomRenderCount.value));
+const hasMoreSearchResultCustom = computed(() => searchResultCustomRenderCount.value < searchResultCustomAll.value.length);
 const searchResultUnicode = ref<UnicodeEmojiDef[]>([]);
+const moreSentinelEl = useTemplateRef('moreSentinelEl');
 const tab = ref<'index' | 'custom' | 'unicode' | 'tags'>('index');
 
 const customEmojiFolderRoot: CustomEmojiFolderTree = { value: '', category: '', children: [] };
@@ -225,16 +252,22 @@ parseAndMergeCategories('', customEmojiFolderRoot);
 watch(q, async () => {
 	if (emojisEl.value) emojisEl.value.scrollTop = 0;
 
-	if (q.value === '') {
-		searchResultCustom.value = [];
+	// 打ったままの形と、全角の英数・半角カナなどをそろえた形の両方で探す（コロンは外す）
+	const currentQ = q.value;
+	const queries = emojiSearchQueries(currentQ);
+
+	if (queries.length === 0) {
+		searchResultCustomRenderCount.value = SEARCH_RESULT_CUSTOM_CHUNK;
+		searchResultCustomAll.value = [];
 		searchResultUnicode.value = [];
 		return;
 	}
 
-	const newQ = q.value.replace(/:/g, '').toLowerCase();
+	refreshEmojiUsageIfStale();
 
-	const searchCustom = () => {
-		const max = 100;
+	const searchCustom = (newQ: string) => {
+		// 一致した分は全部返す（使われている順に並べ替えてから、描画する数を絞るため）
+		const max = Infinity;
 		const emojis = customEmojis.value;
 		const matches = new Set<Misskey.entities.EmojiSimple>();
 
@@ -309,7 +342,7 @@ watch(q, async () => {
 		return matches;
 	};
 
-	const searchUnicode = () => {
+	const searchUnicode = (newQ: string) => {
 		const max = 100;
 		const emojis = emojilist;
 		const matches = new Set<UnicodeEmojiDef>();
@@ -375,20 +408,67 @@ watch(q, async () => {
 		return matches;
 	};
 
-	async function _searchCustom() {
+	async function _searchCustom(query: string) {
 		if (hanaStore.s.enableWasmEmojiSearch) {
-			const result = await searchCustomEmojis(q.value);
-			return (result ?? []).map((emoji) => {
-				const name = emoji.replaceAll(':', '');
-				return customEmojisMap.get(name) ?? null;
-			}).filter((emoji) => emoji != null);
-		} else {
-			return Array.from(searchCustom());
+			// 件数を絞らずに全部受け取る（絞っても検索の速さは変わらない）。描画する数は別に絞る
+			const result = await searchCustomEmojisUnlimited(query).catch(() => undefined);
+			if (result != null) {
+				return result.map((emoji) => {
+					const name = emoji.replaceAll(':', '');
+					return customEmojisMap.get(name) ?? null;
+				}).filter((emoji) => emoji != null);
+			}
+			// 検索エンジンが使えないとき（初期化の失敗など）は、下の従来の検索で代える
 		}
+		return Array.from(searchCustom(query.toLowerCase()));
 	}
 
-	searchResultCustom.value = (await _searchCustom()).filter(e => !isMuted(makeEmojiMuteKey({ name: e.name })));
-	searchResultUnicode.value = Array.from(searchUnicode()).filter(e => !isMuted(e.char));
+	const custom = Array.from(new Set((await Promise.all(queries.map(_searchCustom))).flat()))
+		.filter(e => !isMuted(makeEmojiMuteKey({ name: e.name })));
+
+	// 検索を待っている間に入力が変わっていたら、古い結果で上書きしない
+	if (q.value !== currentQ) return;
+
+	// 描画する数は、新しい結果を入れるのと同時に戻す（先に戻すと、待っている間に古い結果で増えてしまう）
+	searchResultCustomRenderCount.value = SEARCH_RESULT_CUSTOM_CHUNK;
+	// 絵文字の名前は半角の英数なので、名前の完全一致はそろえた形で比べる
+	searchResultCustomAll.value = sortEmojisByUsage(custom, normalizeEmojiSearchQuery(currentQ), getEmojiUsage());
+	searchResultUnicode.value = Array.from(new Set(queries.flatMap(query => Array.from(searchUnicode(query.toLowerCase())))))
+		.slice(0, 100)
+		.filter(e => !isMuted(e.char));
+});
+
+function showMoreSearchResultCustom() {
+	if (!hasMoreSearchResultCustom.value) return;
+	searchResultCustomRenderCount.value += SEARCH_RESULT_CUSTOM_CHUNK;
+}
+
+let moreObserver: IntersectionObserver | null = null;
+
+watch(moreSentinelEl, (el) => {
+	moreObserver?.disconnect();
+	moreObserver = null;
+	if (el == null || typeof IntersectionObserver === 'undefined') return;
+
+	moreObserver = new IntersectionObserver((entries) => {
+		if (!entries.some(entry => entry.isIntersecting)) return;
+		showMoreSearchResultCustom();
+		// 足した後も番兵が見えたままだと次の通知が来ないので、描画が済んでから見張り直す
+		nextTick(() => {
+			if (moreObserver == null || moreSentinelEl.value == null) return;
+			moreObserver.unobserve(moreSentinelEl.value);
+			moreObserver.observe(moreSentinelEl.value);
+		});
+	}, {
+		root: emojisEl.value,
+		rootMargin: '0px 0px 300px 0px',
+	});
+	moreObserver.observe(el);
+});
+
+onBeforeUnmount(() => {
+	moreObserver?.disconnect();
+	moreObserver = null;
 });
 
 function canReact(emoji: Misskey.entities.EmojiSimple | UnicodeEmojiDef | string): boolean {
@@ -811,6 +891,10 @@ defineExpose({
 
 				&:empty {
 					display: none;
+				}
+
+				> .more {
+					height: 1px;
 				}
 			}
 		}

@@ -43,6 +43,8 @@ const calls: Call[] = [
 	{ endpoint: 'i/hanami-tuning-suggestion', params: {} },
 	{ endpoint: 'i/hanami-taste-clusters', params: {} },
 	{ endpoint: 'i/update-hanami-taste-cluster', params: { clusterId: 0, weight: 1 }, ok: [200, 204, 400, 404] },
+	// 絵文字ピッカーの検索結果を使われている順に並べるための使用状況
+	{ endpoint: 'emojis/usage', params: {} },
 	// 統計とチャートは管理者だけ（利用者には出さない裁定）。
 	{ endpoint: 'hanami/stats', params: {}, adminOnly: true },
 	{ endpoint: 'charts/hanami-timeline', params: { span: 'day', limit: 7 }, adminOnly: true },

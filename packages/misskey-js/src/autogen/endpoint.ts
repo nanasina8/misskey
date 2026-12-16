@@ -400,6 +400,7 @@ import type {
 	EmojiRequest,
 	EmojiResponse,
 	EmojisResponse,
+	EmojisUsageResponse,
 	EndpointRequest,
 	EndpointResponse,
 	EndpointsResponse,
@@ -1027,6 +1028,7 @@ export type Endpoints = {
 	'email-address/available': { req: EmailAddressAvailableRequest; res: EmailAddressAvailableResponse };
 	'emoji': { req: EmojiRequest; res: EmojiResponse };
 	'emojis': { req: EmptyRequest; res: EmojisResponse };
+	'emojis/usage': { req: EmptyRequest; res: EmojisUsageResponse };
 	'endpoint': { req: EndpointRequest; res: EndpointResponse };
 	'endpoints': { req: EmptyRequest; res: EndpointsResponse };
 	'export-custom-emojis': { req: EmptyRequest; res: EmptyResponse };

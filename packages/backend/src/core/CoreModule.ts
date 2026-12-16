@@ -36,6 +36,7 @@ import { AchievementService } from './AchievementService.js';
 import { AvatarDecorationService } from './AvatarDecorationService.js';
 import { CaptchaService } from './CaptchaService.js';
 import { CustomEmojiService } from './CustomEmojiService.js';
+import { CustomEmojiUsageService } from './CustomEmojiUsageService.js';
 import { DeleteAccountService } from './DeleteAccountService.js';
 import { DownloadService } from './DownloadService.js';
 import { EmojiImageFingerprintSourceService } from './EmojiImageFingerprintSourceService.js';
@@ -415,6 +416,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		AvatarDecorationService,
 		CaptchaService,
 		CustomEmojiService,
+		CustomEmojiUsageService,
 		DeleteAccountService,
 		DownloadService,
 		DriveService,
@@ -788,6 +790,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		AvatarDecorationService,
 		CaptchaService,
 		CustomEmojiService,
+		CustomEmojiUsageService,
 		DeleteAccountService,
 		DownloadService,
 		DriveService,

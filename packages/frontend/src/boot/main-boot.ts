@@ -26,6 +26,7 @@ import { emojiPicker } from '@/utility/emoji-picker.js';
 import { mainRouter } from '@/router.js';
 import { makeHotkey } from '@/utility/hotkey.js';
 import { addCustomEmoji, removeCustomEmojis, updateCustomEmojis } from '@/custom-emojis.js';
+import { refreshEmojiUsageIfStale } from '@/hana/scripts/emoji-usage.js';
 import { prefer } from '@/preferences.js';
 import { updateCurrentAccount } from '@/accounts.js';
 import { unisonReload } from '@/utility/unison-reload.js';
@@ -104,6 +105,9 @@ export async function mainBoot() {
 	}
 
 	if ($i) {
+		// 絵文字検索を使われている順に並べるための使用状況を、裏で取っておく（待たない）
+		refreshEmojiUsageIfStale();
+
 		for (const announcement of ($i.unreadAnnouncements ?? []).filter(x => x.display === 'dialog')) {
 			const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkAnnouncementDialog.vue')), {
 				announcement,

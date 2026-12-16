@@ -12,6 +12,8 @@ const INDEX_NAME = 'emojiSearchIndexV2';
 
 let emojiSearchWorker: Worker | null = null;
 let hasInitialized = false;
+// 問い合わせの番号。時刻を使うと、同じミリ秒に送った 2 本が互いの応答を取り違える
+let lastInquiryId = 0;
 
 if (import.meta.env.MODE !== 'test') {
 	emojiSearchWorker = new EmojiSearch();
@@ -24,7 +26,7 @@ function postMessageWithHandler<T>(opts: {
 	handler?: (data: any) => T;
 }): Promise<T> {
 	return new Promise((resolve, reject) => {
-		const inqId = Date.now();
+		const inqId = ++lastInquiryId;
 		opts.message.id = inqId;
 
 		function messageHandler(event: MessageEvent) {
@@ -164,8 +166,9 @@ export async function removeCustomEmojiFromSearchIndex(emojis: Misskey.entities.
 
 	await postMessageWithHandler({
 		worker: emojiSearchWorker,
-		message: { type: 'removeIndex', emojis: emojisToBeIndexed },
-		expectedType: 'removeIndex',
+		// ワーカー側の命令名は deleteIndex（名前が違うと索引から消えず、応答も返らない）
+		message: { type: 'deleteIndex', emojis: emojisToBeIndexed },
+		expectedType: 'deleteIndex',
 	});
 
 	await saveEmojiSearchIndex();

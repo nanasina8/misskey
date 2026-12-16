@@ -1670,6 +1670,9 @@ type EmojiSimple = components['schemas']['EmojiSimple'];
 type EmojisResponse = operations['emojis']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
+type EmojisUsageResponse = operations['emojis___usage']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
 type EmojiUpdated = {
     emojis: EmojiDetailed[];
 };
@@ -2186,6 +2189,7 @@ declare namespace entities {
         EmojiRequest,
         EmojiResponse,
         EmojisResponse,
+        EmojisUsageResponse,
         EndpointRequest,
         EndpointResponse,
         EndpointsResponse,
