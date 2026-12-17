@@ -9,6 +9,7 @@ import type { MiMeta } from '@/models/Meta.js';
 import { ModerationLogService } from '@/core/ModerationLogService.js';
 import { Endpoint } from '@/server/api/endpoint-base.js';
 import { MetaService } from '@/core/MetaService.js';
+import { normalizeOriginHost } from '@/misc/note-origin-counts.js';
 
 export const meta = {
 	tags: ['admin'],
@@ -243,6 +244,17 @@ export const paramDef = {
 		remoteNotesCleaningExpiryDaysForEachNotes: { type: 'number' },
 		remoteNotesCleaningMaxProcessingDurationInMinutes: { type: 'number' },
 		showRoleBadgesOfRemoteUsers: { type: 'boolean' },
+		enableNoteOriginEngagement: { type: 'boolean' },
+		// 発信元から取った反応を信用しないサーバー（表示に混ぜず、取りにも行かない）。サブドメインも含む
+		noteOriginEngagementIgnoredHosts: {
+			type: 'array', nullable: true, items: {
+				type: 'string',
+			},
+		},
+		// 誰も開いていない投稿も、裏で定期的に数を取りに行くか
+		enableNoteOriginEngagementSweep: { type: 'boolean' },
+		// はなみTL の人気に、発信元にだけある反応を足すときの重み（連合で届いた反応 1 件 = 1）。0 なら足さない
+		noteOriginEngagementRankingWeight: { type: 'number', minimum: 0, maximum: 2 },
 		aiModerationEnabled: { type: 'boolean' },
 		aiModerationNewAuthorDays: { type: 'integer', minimum: 1, maximum: 90 },
 		aiModerationDailyLimit: { type: 'integer', minimum: 0, maximum: 10000 },
@@ -832,6 +844,22 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			if (ps.showRoleBadgesOfRemoteUsers !== undefined) {
 				set.showRoleBadgesOfRemoteUsers = ps.showRoleBadgesOfRemoteUsers;
+			}
+
+			if (ps.enableNoteOriginEngagement !== undefined) {
+				set.enableNoteOriginEngagement = ps.enableNoteOriginEngagement;
+			}
+
+			if (Array.isArray(ps.noteOriginEngagementIgnoredHosts)) {
+				set.noteOriginEngagementIgnoredHosts = [...new Set(ps.noteOriginEngagementIgnoredHosts.map(x => normalizeOriginHost(x)).filter(Boolean))];
+			}
+
+			if (ps.enableNoteOriginEngagementSweep !== undefined) {
+				set.enableNoteOriginEngagementSweep = ps.enableNoteOriginEngagementSweep;
+			}
+
+			if (ps.noteOriginEngagementRankingWeight !== undefined) {
+				set.noteOriginEngagementRankingWeight = ps.noteOriginEngagementRankingWeight;
 			}
 
 			if (ps.aiModerationEnabled !== undefined) {

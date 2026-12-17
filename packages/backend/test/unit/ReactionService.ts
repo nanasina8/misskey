@@ -136,6 +136,7 @@ describe('ReactionService', () => {
 	describe('create', () => {
 		test('ローカル限定カスタム絵文字はリモートノートへのリアクションではハートにフォールバックする', async () => {
 			const inserted: Array<{ reaction: string }> = [];
+			const originReactionDelete = vi.fn().mockResolvedValue({ affected: 0 });
 			const service = new ReactionService(
 				{ enableReactionsBuffering: false, enableChartsForRemoteUser: false, mediaSilencedHosts: [] } as never,
 				{ findOneBy: vi.fn().mockResolvedValue({ id: 'remote-user', host: 'remote.example' }) } as never,
@@ -193,6 +194,7 @@ describe('ReactionService', () => {
 				{ update: vi.fn() } as never,
 				{ recordEngagement: vi.fn() } as never,
 				{ recordReaction: vi.fn() } as never,
+				{ delete: originReactionDelete } as never,
 			);
 
 			await service.create(
@@ -216,6 +218,8 @@ describe('ReactionService', () => {
 			);
 
 			assert.strictEqual(inserted[0].reaction, '❤');
+			// 発信元から参考として持ってきていた同じ人のリアクションは、正規のものが入ったので捨てる
+			assert.deepStrictEqual(originReactionDelete.mock.calls, [[{ noteId: 'remote-note', userId: 'local-user' }]]);
 		});
 	});
 });

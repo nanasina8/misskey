@@ -1012,7 +1012,7 @@ describe('HanamiForYouService generation-only ranking adaptation', () => {
 	});
 
 	test('maps persisted and personal acquisition to the authoritative seven axes without Featured or trend calls', async () => {
-		const featured = { getGlobalNotesRankingWithScores: jest.fn() };
+		const featured = { getHanamiNotesRankingWithScores: jest.fn() };
 		const trend = { getTrendingNoteIds: jest.fn(), countRecentTermAuthors: jest.fn(async (..._args: unknown[]) => new Map([['term', 3]])) };
 		const relationshipCaches = {
 			userProfileCache: { fetch: jest.fn() },
@@ -1069,7 +1069,7 @@ describe('HanamiForYouService generation-only ranking adaptation', () => {
 			const commonAxis = value.axis === 'globalPopular' || value.axis === 'trending' || value.axis === 'exploration';
 			expect(value.origin).toBe(commonAxis ? 'commonCandidate' : 'personalCandidate');
 		}
-		expect(featured.getGlobalNotesRankingWithScores).not.toHaveBeenCalled();
+		expect(featured.getHanamiNotesRankingWithScores).not.toHaveBeenCalled();
 		expect(trend.getTrendingNoteIds).not.toHaveBeenCalled();
 		expect(computeConfidence).toHaveBeenCalledWith(generation.userId, true, 'als-run', generation);
 		const followingProbe = queryRunner.query.mock.calls.find(call => String(call[0]).includes('SELECT 1 FROM following'));

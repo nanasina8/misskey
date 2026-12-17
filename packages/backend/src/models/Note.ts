@@ -132,6 +132,16 @@ export class MiNote {
 	public reactions: Record<string, number>;
 
 	/**
+	 * 他のサーバーの投稿について、発信元サーバーから取ってきた反応の数。
+	 * 連合で届いた数（reactions・renoteCount）とは混ぜずに持ち、表示するときに大きい方を使う。
+	 */
+	@Column('jsonb', {
+		nullable: true,
+		comment: 'Reaction and renote counts fetched from the origin server of a remote note.',
+	})
+	public originCounts: NoteOriginCounts | null;
+
+	/**
 	 * public ... 公開
 	 * home ... ホームタイムライン(ユーザーページのタイムライン含む)のみに流す
 	 * followers ... フォロワーのみ
@@ -273,6 +283,14 @@ export class MiNote {
 		}
 	}
 }
+
+export type NoteOriginCounts = {
+	/** リアクションごとの数（キーはこのサーバーで使う形） */
+	reactions: Record<string, number>;
+	/** このサーバーが知らないかもしれない他サーバーの絵文字の画像（キーはリアクションの形） */
+	reactionEmojis: Record<string, string>;
+	renoteCount: number;
+};
 
 export type IMentionedRemoteUsers = {
 	uri: string;

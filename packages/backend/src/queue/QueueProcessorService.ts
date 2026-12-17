@@ -59,6 +59,7 @@ import { HanamiRecommendationEventCacheRepairProcessorService } from './processo
 import { HibernationSweepProcessorService } from './processors/HibernationSweepProcessorService.js';
 import { EmojiImageFingerprintProcessorService } from './processors/EmojiImageFingerprintProcessorService.js';
 import { AiModerationCheckProcessorService } from './processors/AiModerationCheckProcessorService.js';
+import { NoteOriginEngagementSweepProcessorService } from './processors/NoteOriginEngagementSweepProcessorService.js';
 import { HanamiGpuDispatcherService } from '@/core/hanami/HanamiGpuDispatcherService.js';
 import { QueueLoggerService } from './QueueLoggerService.js';
 import { QUEUE, baseWorkerOptions } from './const.js';
@@ -178,6 +179,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 		private hanamiRecommendationEventCacheRepairProcessorService: HanamiRecommendationEventCacheRepairProcessorService,
 		private hanamiMetricsRollupProcessorService: HanamiMetricsRollupProcessorService,
 		private aiModerationCheckProcessorService: AiModerationCheckProcessorService,
+		private noteOriginEngagementSweepProcessorService: NoteOriginEngagementSweepProcessorService,
 		private hanamiGpuDispatcherService: HanamiGpuDispatcherService,
 	) {
 		this.logger = this.queueLoggerService.logger;
@@ -230,6 +232,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					case 'hanamiMetricsRollup': return this.hanamiMetricsRollupProcessorService.process();
 					case 'maintainHanamiTimelinePartitions': return this.hanamiTimelinePartitionMaintenanceProcessorService.process();
 					case 'aiModerationCheck': return this.aiModerationCheckProcessorService.process();
+					case 'noteOriginEngagementSweep': return this.noteOriginEngagementSweepProcessorService.process();
 					default: throw new Error(`unrecognized job type ${job.name} for system`);
 				}
 			};

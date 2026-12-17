@@ -263,6 +263,7 @@ describe('HanamiRecentActService', () => {
 			{ update: jest.fn() } as never,
 			{ recordEngagement: jest.fn() } as never,
 			recentAct as never,
+			{ delete: jest.fn(async () => ({ affected: 0 })) } as never,
 		);
 
 		await service.create(user, note as never, '👍');

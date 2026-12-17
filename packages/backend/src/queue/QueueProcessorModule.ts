@@ -56,6 +56,7 @@ import { RelationshipProcessorService } from './processors/RelationshipProcessor
 import { HibernationSweepProcessorService } from './processors/HibernationSweepProcessorService.js';
 import { EmojiImageFingerprintProcessorService } from './processors/EmojiImageFingerprintProcessorService.js';
 import { AiModerationCheckProcessorService } from './processors/AiModerationCheckProcessorService.js';
+import { NoteOriginEngagementSweepProcessorService } from './processors/NoteOriginEngagementSweepProcessorService.js';
 
 @Module({
 	imports: [
@@ -113,6 +114,7 @@ import { AiModerationCheckProcessorService } from './processors/AiModerationChec
 		HanamiUserFeedGenerationProcessorService,
 		EmojiImageFingerprintProcessorService,
 		AiModerationCheckProcessorService,
+		NoteOriginEngagementSweepProcessorService,
 		QueueProcessorService,
 	],
 	exports: [

@@ -23,6 +23,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<template #label>MIME type</template>
 				</MkInput>
 			</div>
+			<MkSwitch v-model="excludeUserImages">
+				<template #label>{{ i18n.ts._hana._adminFiles.excludeUserImages }}</template>
+				<template #caption>{{ i18n.ts._hana._adminFiles.excludeUserImagesDescription }}</template>
+			</MkSwitch>
 			<MkFileListForAdmin :paginator="paginator" :viewMode="viewMode"/>
 		</div>
 	</div>
@@ -34,6 +38,7 @@ import { computed, markRaw, ref } from 'vue';
 import * as Misskey from 'misskey-js';
 import MkInput from '@/components/MkInput.vue';
 import MkSelect from '@/components/MkSelect.vue';
+import MkSwitch from '@/components/MkSwitch.vue';
 import MkFileListForAdmin from '@/components/MkFileListForAdmin.vue';
 import * as os from '@/os.js';
 import { lookupFile } from '@/utility/admin-lookup.js';
@@ -57,6 +62,8 @@ const type = ref<string | null>(null);
 const searchHost = ref('');
 const userId = ref('');
 const viewMode = ref<'grid' | 'list'>('grid');
+// ユーザーのアイコン・バナーは数が多く一覧が埋まるので、既定では外す
+const excludeUserImages = ref(true);
 const paginator = markRaw(new Paginator('admin/drive/files', {
 	limit: 10,
 	computedParams: computed(() => ({
@@ -64,6 +71,7 @@ const paginator = markRaw(new Paginator('admin/drive/files', {
 		userId: (userId.value && userId.value !== '') ? userId.value : null,
 		origin: origin.value,
 		hostname: (searchHost.value && searchHost.value !== '') ? searchHost.value : null,
+		excludeUserImages: excludeUserImages.value,
 	})),
 }));
 

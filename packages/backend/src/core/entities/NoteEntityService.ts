@@ -20,6 +20,7 @@ import { isQuotePacked, isRenotePacked } from '@/misc/is-renote.js';
 import { ReactionsBufferingService } from '@/core/ReactionsBufferingService.js';
 import { CacheService } from '@/core/CacheService.js';
 import { removeMutedUsersReactions } from '@/misc/reactions-mute.js';
+import { getDisplayableOriginCounts, mergeReactionCounts, toPackedReactionEmojis } from '@/misc/note-origin-counts.js';
 import type { HanaReactionMuteService } from '@/core/HanaReactionMuteService.js';
 import type { AiModerationHiddenService } from '@/core/AiModerationHiddenService.js';
 import type { OnModuleInit } from '@nestjs/common';
@@ -464,6 +465,35 @@ export class NoteEntityService implements OnModuleInit {
 		return this.reactionService.convertLegacyReactions(this.reactionsBufferingService.mergeReactions(note.reactions, deltas));
 	}
 
+	/**
+	 * 表示に使う数。他のサーバーの投稿で発信元から取った数があれば、連合で届いた数とリアクションごとに大きい方を使う。
+	 * 信用しないサーバーの分や、機能を止めているときは混ぜない。
+	 */
+	@bindThis
+	private applyOriginCounts(note: MiNote, reactions: MiNote['reactions']): { reactions: MiNote['reactions']; renoteCount: number; originEmojis: Record<string, string> } {
+		const origin = getDisplayableOriginCounts(this.meta, note);
+		if (origin == null) return { reactions, renoteCount: note.renoteCount, originEmojis: {} };
+		return {
+			reactions: mergeReactionCounts(reactions, origin.reactions),
+			renoteCount: Math.max(note.renoteCount, origin.renoteCount),
+			originEmojis: toPackedReactionEmojis(origin.reactionEmojis),
+		};
+	}
+
+	/**
+	 * 他のサーバーの絵文字の画像。このサーバーに記録があればそれを、無ければ発信元が教えた画像を使う。
+	 */
+	@bindThis
+	private async populateReactionEmojis(names: string[], host: string | null, originEmojis: Record<string, string>): Promise<Record<string, string>> {
+		const known = await this.customEmojiService.populateEmojis(names, host);
+		const result: Record<string, string> = {};
+		for (const name of names) {
+			const url = known[name] ?? originEmojis[name];
+			if (url != null) result[name] = url;
+		}
+		return result;
+	}
+
 	@bindThis
 	private async getViewerRoleIds(meId: MiUser['id']): Promise<Set<MiRole['id']>> {
 		const roles = await this.roleService.getUserRoles(meId);
@@ -607,7 +637,8 @@ export class NoteEntityService implements OnModuleInit {
 				: await this.channelsRepository.findOneBy({ id: note.channelId })
 			: null;
 
-		const reactionEmojiNames = this.getReactionEmojiNames(reactions);
+		const display = this.applyOriginCounts(note, reactions);
+		const reactionEmojiNames = this.getReactionEmojiNames(display.reactions);
 		const packedFiles = options?._hint_?.packedFiles;
 		const packedUsers = options?._hint_?.packedUsers;
 
@@ -622,12 +653,12 @@ export class NoteEntityService implements OnModuleInit {
 			localOnly: note.localOnly,
 			reactionAcceptance: note.reactionAcceptance,
 			visibleUserIds: note.visibility === 'specified' ? note.visibleUserIds : undefined,
-			renoteCount: note.renoteCount,
+			renoteCount: display.renoteCount,
 			repliesCount: note.repliesCount,
-			reactionCount: Object.values(reactions).reduce((a, b) => a + b, 0),
-			reactions: reactions,
-			reactionEmojis: this.customEmojiService.populateEmojis(reactionEmojiNames, host),
-			reactionLocalEmojis: this.resolveReactionLocalEmojis(note, reactions, meId, options?._hint_),
+			reactionCount: Object.values(display.reactions).reduce((a, b) => a + b, 0),
+			reactions: display.reactions,
+			reactionEmojis: this.populateReactionEmojis(reactionEmojiNames, host, display.originEmojis),
+			reactionLocalEmojis: this.resolveReactionLocalEmojis(note, display.reactions, meId, options?._hint_),
 			reactionAndUserPairCache: opts.withReactionAndUserPairCache ? reactionAndUserPairCache : undefined,
 			emojis: host != null ? this.customEmojiService.populateEmojis(note.emojis, host) : undefined,
 			tags: note.tags.length > 0 ? note.tags : undefined,
@@ -790,11 +821,11 @@ export class NoteEntityService implements OnModuleInit {
 
 			const reactionEmojiNamesSet = new Set<string>();
 			for (const note of notes) {
-				for (const name of this.getReactionEmojiNames(this.getMergedReactions(note, bufferedReactions))) {
+				for (const name of this.getReactionEmojiNames(this.applyOriginCounts(note, this.getMergedReactions(note, bufferedReactions)).reactions)) {
 					reactionEmojiNamesSet.add(name);
 				}
 				if (note.renote) {
-					for (const name of this.getReactionEmojiNames(this.getMergedReactions(note.renote, bufferedReactions))) {
+					for (const name of this.getReactionEmojiNames(this.applyOriginCounts(note.renote, this.getMergedReactions(note.renote, bufferedReactions)).reactions)) {
 						reactionEmojiNamesSet.add(name);
 					}
 				}
@@ -839,6 +870,12 @@ export class NoteEntityService implements OnModuleInit {
 			}
 			const customReactions = Object.keys(note.reactions).map(x => this.reactionService.decodeReaction(x)).filter(x => x.name != null) as typeof emojis;
 			emojis = emojis.concat(customReactions);
+			// 発信元から取った数にだけある絵文字も、まとめて先に引いておく
+			for (const target of [note, note.renote]) {
+				const origin = target != null ? getDisplayableOriginCounts(this.meta, target) : null;
+				if (origin == null) continue;
+				emojis = emojis.concat(Object.keys(origin.reactions).map(x => this.reactionService.decodeReaction(x)).filter(x => x.name != null) as typeof emojis);
+			}
 			if (note.user) {
 				emojis = emojis.concat(note.user.emojis
 					.map(e => this.customEmojiService.parseEmojiStr(e, note.userHost)));
@@ -886,6 +923,8 @@ export class NoteEntityService implements OnModuleInit {
 				reactions: true,
 				reactionAndUserPairCache: true,
 				reactionAcceptance: true,
+				renoteCount: true,
+				originCounts: true,
 			},
 		});
 
@@ -906,7 +945,7 @@ export class NoteEntityService implements OnModuleInit {
 
 			const reactionEmojiNamesSet = new Set<string>();
 			for (const note of notes) {
-				const reactions = this.getMergedReactions(note, bufferedReactionsMap);
+				const reactions = this.applyOriginCounts(note, this.getMergedReactions(note, bufferedReactionsMap)).reactions;
 				for (const name of this.getReactionEmojiNames(reactions)) {
 					reactionEmojiNamesSet.add(name);
 				}
@@ -918,9 +957,10 @@ export class NoteEntityService implements OnModuleInit {
 			}
 		}
 
-		const reactionsByNoteId = new Map(notes.map(note => [note.id, this.reactionService.convertLegacyReactions(
+		const displayByNoteId = new Map(notes.map(note => [note.id, this.applyOriginCounts(note, this.reactionService.convertLegacyReactions(
 			this.reactionsBufferingService.mergeReactions(note.reactions, bufferedReactionsMap?.get(note.id)?.deltas ?? {}),
-		)]));
+		))]));
+		const reactionsByNoteId = new Map([...displayByNoteId].map(([noteId, display]) => [noteId, display.reactions]));
 		const noteIdsWithReactions = [...reactionsByNoteId].filter(([, reactions]) => Object.values(reactions).some(count => count > 0)).map(([noteId]) => noteId);
 		const mutedReactions = await this.hanaReactionMuteService.fetchMutedReactions(noteIdsWithReactions, meId);
 
@@ -932,7 +972,7 @@ export class NoteEntityService implements OnModuleInit {
 
 			const reactionEmojiNames = this.getReactionEmojiNames(reactions);
 
-			return this.customEmojiService.populateEmojis(reactionEmojiNames, note.userHost).then(reactionEmojis => ({
+			return this.populateReactionEmojis(reactionEmojiNames, note.userHost, displayByNoteId.get(note.id)!.originEmojis).then(reactionEmojis => ({
 				id: note.id,
 				reactions,
 				reactionEmojis,

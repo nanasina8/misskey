@@ -47,6 +47,9 @@ import {
 	MiNote,
 	MiNoteFavorite,
 	MiNoteReaction,
+	MiNoteOriginEngagement,
+	MiNoteOriginReaction,
+	MiNoteOriginRenote,
 	MiNoteThreadMuting,
 	MiNoteDraft,
 	MiPage,
@@ -178,6 +181,24 @@ const $noteFavoritesRepository: Provider = {
 const $noteThreadMutingsRepository: Provider = {
 	provide: DI.noteThreadMutingsRepository,
 	useFactory: (db: DataSource) => db.getRepository(MiNoteThreadMuting).extend(miRepository as MiRepository<MiNoteThreadMuting>),
+	inject: [DI.db],
+};
+
+const $noteOriginEngagementsRepository: Provider = {
+	provide: DI.noteOriginEngagementsRepository,
+	useFactory: (db: DataSource) => db.getRepository(MiNoteOriginEngagement).extend(miRepository as MiRepository<MiNoteOriginEngagement>),
+	inject: [DI.db],
+};
+
+const $noteOriginReactionsRepository: Provider = {
+	provide: DI.noteOriginReactionsRepository,
+	useFactory: (db: DataSource) => db.getRepository(MiNoteOriginReaction).extend(miRepository as MiRepository<MiNoteOriginReaction>),
+	inject: [DI.db],
+};
+
+const $noteOriginRenotesRepository: Provider = {
+	provide: DI.noteOriginRenotesRepository,
+	useFactory: (db: DataSource) => db.getRepository(MiNoteOriginRenote).extend(miRepository as MiRepository<MiNoteOriginRenote>),
 	inject: [DI.db],
 };
 
@@ -667,6 +688,9 @@ const $hanamiRecommendationEventsRepository: Provider = {
 		$noteFavoritesRepository,
 		$noteThreadMutingsRepository,
 		$noteReactionsRepository,
+		$noteOriginEngagementsRepository,
+		$noteOriginReactionsRepository,
+		$noteOriginRenotesRepository,
 		$noteDraftsRepository,
 		$pollsRepository,
 		$pollVotesRepository,
@@ -760,6 +784,9 @@ const $hanamiRecommendationEventsRepository: Provider = {
 		$noteFavoritesRepository,
 		$noteThreadMutingsRepository,
 		$noteReactionsRepository,
+		$noteOriginEngagementsRepository,
+		$noteOriginReactionsRepository,
+		$noteOriginRenotesRepository,
 		$noteDraftsRepository,
 		$pollsRepository,
 		$pollVotesRepository,

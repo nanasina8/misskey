@@ -491,6 +491,21 @@ type AdminInviteListResponse = operations['admin___invite___list']['responses'][
 type AdminMetaResponse = operations['admin___meta']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
+type AdminOriginEngagementHostsRequest = operations['admin___origin-engagement___hosts']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminOriginEngagementHostsResponse = operations['admin___origin-engagement___hosts']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminOriginEngagementNotesRequest = operations['admin___origin-engagement___notes']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminOriginEngagementNotesResponse = operations['admin___origin-engagement___notes']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminOriginEngagementStatusResponse = operations['admin___origin-engagement___status']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
 type AdminPromoCreateRequest = operations['admin___promo___create']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
@@ -1939,6 +1954,11 @@ declare namespace entities {
         AdminInviteListRequest,
         AdminInviteListResponse,
         AdminMetaResponse,
+        AdminOriginEngagementHostsRequest,
+        AdminOriginEngagementHostsResponse,
+        AdminOriginEngagementNotesRequest,
+        AdminOriginEngagementNotesResponse,
+        AdminOriginEngagementStatusResponse,
         AdminPromoCreateRequest,
         AdminQueueClearRequest,
         AdminQueueDeliverDelayedResponse,
@@ -2414,6 +2434,16 @@ declare namespace entities {
         NotesLocalTimelineResponse,
         NotesMentionsRequest,
         NotesMentionsResponse,
+        NotesOriginEngagementReactionsRequest,
+        NotesOriginEngagementReactionsResponse,
+        NotesOriginEngagementRefreshRequest,
+        NotesOriginEngagementRefreshResponse,
+        NotesOriginEngagementRenotersRequest,
+        NotesOriginEngagementRenotersResponse,
+        NotesOriginEngagementRenotesRequest,
+        NotesOriginEngagementRenotesResponse,
+        NotesOriginEngagementShowRequest,
+        NotesOriginEngagementShowResponse,
         NotesPollsRecommendationRequest,
         NotesPollsRecommendationResponse,
         NotesPollsVoteRequest,
@@ -3470,6 +3500,36 @@ type NotesMentionsRequest = operations['notes___mentions']['requestBody']['conte
 type NotesMentionsResponse = operations['notes___mentions']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
+type NotesOriginEngagementReactionsRequest = operations['notes___origin-engagement___reactions']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementReactionsResponse = operations['notes___origin-engagement___reactions']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementRefreshRequest = operations['notes___origin-engagement___refresh']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementRefreshResponse = operations['notes___origin-engagement___refresh']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementRenotersRequest = operations['notes___origin-engagement___renoters']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementRenotersResponse = operations['notes___origin-engagement___renoters']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementRenotesRequest = operations['notes___origin-engagement___renotes']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementRenotesResponse = operations['notes___origin-engagement___renotes']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementShowRequest = operations['notes___origin-engagement___show']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type NotesOriginEngagementShowResponse = operations['notes___origin-engagement___show']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
 type NotesPollsRecommendationRequest = operations['notes___polls___recommendation']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
@@ -3638,7 +3698,7 @@ type PartialRolePolicyOverride = Partial<{
 }>;
 
 // @public (undocumented)
-export const permissions: readonly ["read:account", "write:account", "read:blocks", "write:blocks", "read:drive", "write:drive", "read:favorites", "write:favorites", "read:following", "write:following", "read:messaging", "write:messaging", "read:mutes", "write:mutes", "write:notes", "read:notifications", "write:notifications", "read:reactions", "write:reactions", "write:votes", "read:pages", "write:pages", "write:page-likes", "read:page-likes", "read:user-groups", "write:user-groups", "read:channels", "write:channels", "read:gallery", "write:gallery", "read:gallery-likes", "write:gallery-likes", "read:flash", "write:flash", "read:flash-likes", "write:flash-likes", "read:admin:abuse-user-reports", "write:admin:delete-account", "write:admin:delete-all-files-of-a-user", "read:admin:index-stats", "read:admin:table-stats", "read:admin:user-ips", "read:admin:meta", "write:admin:reset-password", "write:admin:resolve-abuse-user-report", "write:admin:send-email", "read:admin:server-info", "read:admin:show-moderation-log", "read:admin:show-user", "write:admin:suspend-user", "write:admin:unset-mfa", "write:admin:unset-user-avatar", "write:admin:unset-user-banner", "write:admin:unsuspend-user", "write:admin:meta", "write:admin:user-note", "write:admin:roles", "read:admin:roles", "write:admin:relays", "read:admin:relays", "write:admin:invite-codes", "read:admin:invite-codes", "write:admin:announcements", "read:admin:announcements", "write:admin:avatar-decorations", "read:admin:avatar-decorations", "write:admin:federation", "write:admin:account", "read:admin:account", "write:admin:emoji", "read:admin:emoji", "write:admin:queue", "read:admin:queue", "write:admin:promo", "write:admin:drive", "read:admin:drive", "write:admin:ad", "read:admin:ad", "write:admin:ai-moderation", "read:admin:ai-moderation", "write:invite-codes", "read:invite-codes", "write:clip-favorite", "read:clip-favorite", "read:federation", "write:report-abuse", "write:chat", "read:chat"];
+export const permissions: readonly ["read:account", "write:account", "read:blocks", "write:blocks", "read:drive", "write:drive", "read:favorites", "write:favorites", "read:following", "write:following", "read:messaging", "write:messaging", "read:mutes", "write:mutes", "write:notes", "read:notifications", "write:notifications", "read:reactions", "write:reactions", "write:votes", "read:pages", "write:pages", "write:page-likes", "read:page-likes", "read:user-groups", "write:user-groups", "read:channels", "write:channels", "read:gallery", "write:gallery", "read:gallery-likes", "write:gallery-likes", "read:flash", "write:flash", "read:flash-likes", "write:flash-likes", "read:admin:abuse-user-reports", "write:admin:delete-account", "write:admin:delete-all-files-of-a-user", "read:admin:index-stats", "read:admin:table-stats", "read:admin:user-ips", "read:admin:meta", "write:admin:reset-password", "write:admin:resolve-abuse-user-report", "write:admin:send-email", "read:admin:server-info", "read:admin:show-moderation-log", "read:admin:show-user", "write:admin:suspend-user", "write:admin:unset-mfa", "write:admin:unset-user-avatar", "write:admin:unset-user-banner", "write:admin:unsuspend-user", "write:admin:meta", "write:admin:user-note", "write:admin:roles", "read:admin:roles", "write:admin:relays", "read:admin:relays", "write:admin:invite-codes", "read:admin:invite-codes", "write:admin:announcements", "read:admin:announcements", "write:admin:avatar-decorations", "read:admin:avatar-decorations", "write:admin:federation", "write:admin:account", "read:admin:account", "write:admin:emoji", "read:admin:emoji", "write:admin:queue", "read:admin:queue", "write:admin:promo", "write:admin:drive", "read:admin:drive", "write:admin:ad", "read:admin:ad", "write:admin:ai-moderation", "read:admin:ai-moderation", "read:admin:origin-engagement", "write:invite-codes", "read:invite-codes", "write:clip-favorite", "read:clip-favorite", "read:federation", "write:report-abuse", "write:chat", "read:chat"];
 
 // @public (undocumented)
 type PingResponse = operations['ping']['responses']['200']['content']['application/json'];

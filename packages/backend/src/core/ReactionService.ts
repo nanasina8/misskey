@@ -5,7 +5,7 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import { DI } from '@/di-symbols.js';
-import type { EmojisRepository, NoteReactionsRepository, UsersRepository, NotesRepository, MiMeta } from '@/models/_.js';
+import type { EmojisRepository, NoteOriginReactionsRepository, NoteReactionsRepository, UsersRepository, NotesRepository, MiMeta } from '@/models/_.js';
 import { IdentifiableError } from '@/misc/identifiable-error.js';
 import type { MiRemoteUser, MiUser } from '@/models/User.js';
 import type { MiNote } from '@/models/Note.js';
@@ -103,6 +103,9 @@ export class ReactionService {
 		private perUserReactionsChart: PerUserReactionsChart,
 		private hanamiForYouProvenanceService: HanamiForYouProvenanceService,
 		private hanamiRecentActService: HanamiRecentActService,
+
+		@Inject(DI.noteOriginReactionsRepository)
+		private noteOriginReactionsRepository: NoteOriginReactionsRepository,
 	) {
 	}
 
@@ -196,6 +199,20 @@ export class ReactionService {
 				}
 			} else {
 				throw e;
+			}
+		}
+
+		// 発信元から参考として持ってきていた同じ人のリアクションは、正規のものが届いたので捨てる（届いた方を正とする）
+		if (note.userHost != null) {
+			if (user.host == null) {
+				this.noteOriginReactionsRepository.delete({ noteId: note.id, userId: user.id }).catch(() => {});
+			} else {
+				// まだ登録できていなかった人の行（userId が無い）も、名前とサーバーで見つけて消す
+				this.noteOriginReactionsRepository.createQueryBuilder().delete()
+					.where('"noteId" = :noteId', { noteId: note.id })
+					.andWhere('("userId" = :userId OR "remoteKey" = (SELECT u."usernameLower" || \'@\' || u."host" FROM "user" u WHERE u."id" = :userId))', { userId: user.id })
+					.execute()
+					.catch(() => {});
 			}
 		}
 

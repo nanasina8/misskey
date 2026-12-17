@@ -13,7 +13,7 @@ import { extractCustomEmojisFromMfm } from '@/misc/extract-custom-emojis-from-mf
 import { extractHashtags } from '@/misc/extract-hashtags.js';
 import type { IMentionedRemoteUsers } from '@/models/Note.js';
 import { MiNote } from '@/models/Note.js';
-import type { BlockingsRepository, ChannelFollowingsRepository, ChannelsRepository, DriveFilesRepository, FollowingsRepository, InstancesRepository, MiMeta, MutingsRepository, NotesRepository, NoteThreadMutingsRepository, UserListMembershipsRepository, UserProfilesRepository, UsersRepository } from '@/models/_.js';
+import type { BlockingsRepository, ChannelFollowingsRepository, ChannelsRepository, DriveFilesRepository, FollowingsRepository, InstancesRepository, MiMeta, MutingsRepository, NoteOriginRenotesRepository, NotesRepository, NoteThreadMutingsRepository, UserListMembershipsRepository, UserProfilesRepository, UsersRepository } from '@/models/_.js';
 import type { MiDriveFile } from '@/models/DriveFile.js';
 import type { MiApp } from '@/models/App.js';
 import { concat } from '@/misc/prelude/array.js';
@@ -253,6 +253,9 @@ export class NoteCreateService implements OnApplicationShutdown {
 
 		@Inject(DI.driveFilesRepository)
 		private driveFilesRepository: DriveFilesRepository,
+
+		@Inject(DI.noteOriginRenotesRepository)
+		private noteOriginRenotesRepository: NoteOriginRenotesRepository,
 
 		private userEntityService: UserEntityService,
 		private noteEntityService: NoteEntityService,
@@ -1050,6 +1053,10 @@ export class NoteCreateService implements OnApplicationShutdown {
 			});
 		}
 
+		if (data.renote && data.renote.userHost != null) {
+			this.supersedeOriginRenote(data.renote.id, user.id, note.uri);
+		}
+
 		if (data.poll && data.poll.expiresAt) {
 			const delay = data.poll.expiresAt.getTime() - Date.now();
 			this.queueService.endedPollNotificationQueue.add(note.id, {
@@ -1219,6 +1226,10 @@ export class NoteCreateService implements OnApplicationShutdown {
 			});
 		}
 
+		if (data.renote && data.renote.userHost != null) {
+			this.supersedeOriginRenote(data.renote.id, user.id, note.uri);
+		}
+
 		if (data.poll && data.poll.expiresAt) {
 			const delay = data.poll.expiresAt.getTime() - Date.now();
 			this.queueService.endedPollNotificationQueue.add(note.id, {
@@ -1269,6 +1280,19 @@ export class NoteCreateService implements OnApplicationShutdown {
 			note.cw != null ||
 			note.poll != null ||
 			(note.files != null && note.files.length > 0);
+	}
+
+	/**
+	 * 発信元から参考として持ってきていた同じリノートは、連合で届いた（またはこのサーバーで行われた）ので捨てる。届いた方を正とする。
+	 */
+	@bindThis
+	private supersedeOriginRenote(renoteId: MiNote['id'], userId: MiUser['id'], uri: string | null): void {
+		// まだ登録できていなかった人の行（userId が無い。Mastodon から取った分は URI も無い）も、名前とサーバーで見つけて消す
+		this.noteOriginRenotesRepository.createQueryBuilder().delete()
+			.where('"noteId" = :noteId', { noteId: renoteId })
+			.andWhere('("userId" = :userId OR "remoteUri" = :uri OR "remoteKey" = (SELECT \'acct:\' || u."usernameLower" || \'@\' || u."host" FROM "user" u WHERE u."id" = :userId AND u."host" IS NOT NULL))', { userId, uri: uri ?? '' })
+			.execute()
+			.catch(() => {});
 	}
 
 	@bindThis

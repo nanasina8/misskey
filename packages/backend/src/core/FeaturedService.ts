@@ -5,9 +5,11 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import * as Redis from 'ioredis';
-import type { MiGalleryPost, MiNote, MiUser } from '@/models/_.js';
+import { DataSource } from 'typeorm';
+import type { MiGalleryPost, MiMeta, MiNote, MiUser } from '@/models/_.js';
 import { DI } from '@/di-symbols.js';
 import { bindThis } from '@/decorators.js';
+import { isOriginHostIgnored } from '@/misc/note-origin-counts.js';
 
 // グローバル・パーソナライズランキング: 15分ウィンドウ × 288枠（72時間） 線形減衰
 const GLOBAL_NOTES_RANKING_WINDOW_MS = 1000 * 60 * 15; // 15分
@@ -19,6 +21,9 @@ const FEATURED_NOTES_RANKING_CACHE_TTL_SECONDS = 60;
 const FEATURED_NOTES_EMPTY_RANKING_CACHE_TTL_SECONDS = 5;
 const PERSONALIZED_NOTES_RANKING_CACHE_LIMIT = 200;
 const GLOBAL_NOTES_SCORES_CACHE_KEY = 'featuredGlobalNotesScoresCache';
+// 発信元にだけある反応の点数（はなみTL の人気にだけ、重みをかけて足す）
+const ORIGIN_NOTES_RANKING = 'featuredOriginNotesRanking';
+const ORIGIN_NOTES_SCORES_CACHE_KEY = 'featuredOriginNotesScoresCache';
 
 // チャンネルランキング: 従来の3日ウィンドウを維持
 const CHANNEL_NOTES_RANKING_WINDOW = 1000 * 60 * 60 * 24 * 3;
@@ -54,6 +59,12 @@ export class FeaturedService {
 	constructor(
 		@Inject(DI.redis)
 		private redisClient: Redis.Redis, // TODO: 専用のRedisサーバーを設定できるようにする
+
+		@Inject(DI.meta)
+		private meta: MiMeta,
+
+		@Inject(DI.db)
+		private db: DataSource,
 	) {
 	}
 
@@ -173,6 +184,16 @@ export class FeaturedService {
 		return this.updateRankingOf('featuredGlobalNotesRanking', GLOBAL_NOTES_RANKING_WINDOW_MS, noteId, score, GLOBAL_NOTES_TTL_SECONDS, at);
 	}
 
+	/**
+	 * 他のサーバーの投稿で、発信元にはあるがこのサーバーに届いていない反応を足す（発信元から数を取ったときに呼ぶ）。
+	 * グローバルの点数（みつける）とは別に持ち、はなみTL が読むときだけ重みをかけて足す。
+	 * at: その反応が付いたおおよその時刻（前に取ったときから今までの真ん中）
+	 */
+	@bindThis
+	public updateOriginNotesRanking(noteId: MiNote['id'], score: number, at?: number): Promise<void> {
+		return this.updateRankingOf(ORIGIN_NOTES_RANKING, GLOBAL_NOTES_RANKING_WINDOW_MS, noteId, score, GLOBAL_NOTES_TTL_SECONDS, at);
+	}
+
 	@bindThis
 	public updateGalleryPostsRanking(galleryPostId: MiGalleryPost['id'], score = 1): Promise<void> {
 		return this.updateRankingOf('featuredGalleryPostsRanking', GALLERY_POSTS_RANKING_WINDOW, galleryPostId, score);
@@ -288,6 +309,65 @@ export class FeaturedService {
 	@bindThis
 	public async getGlobalNotesRankingWithScores(threshold: number): Promise<[MiNote['id'], number][]> {
 		const scores = await this.getGlobalNotesScoresWithCache();
+		return Array.from(scores.entries())
+			.sort((a, b) => b[1] - a[1])
+			.slice(0, threshold);
+	}
+
+	@bindThis
+	private async getOriginNotesScoresWithCache(): Promise<Map<string, number>> {
+		const cached = await this.redisClient.get(ORIGIN_NOTES_SCORES_CACHE_KEY);
+		if (cached != null) {
+			return new Map(JSON.parse(cached) as [string, number][]);
+		}
+
+		const scores = await this.getLinearDecayRankingWithScores(ORIGIN_NOTES_RANKING, GLOBAL_NOTES_RANKING_WINDOW_COUNT);
+		await this.redisClient.set(
+			ORIGIN_NOTES_SCORES_CACHE_KEY,
+			JSON.stringify(Array.from(scores.entries())),
+			'EX',
+			scores.size > 0 ? FEATURED_NOTES_RANKING_CACHE_TTL_SECONDS : FEATURED_NOTES_EMPTY_RANKING_CACHE_TTL_SECONDS);
+		return scores;
+	}
+
+	/**
+	 * はなみTL 用の人気の点数。グローバルの点数に、発信元にだけある反応の点数 × 重み（サーバー設定）を足す。
+	 * 機能を止めている・重みが 0 のときは、グローバルの点数そのまま。信用しないサーバーの投稿の分は足さない。
+	 * みつける（notes/featured）は getGlobalNotesScoresWithCache のまま（発信元の数は混ぜない）。
+	 */
+	@bindThis
+	public async getHanamiNotesScoresWithCache(): Promise<Map<string, number>> {
+		const base = await this.getGlobalNotesScoresWithCache();
+		const weight = this.meta.enableNoteOriginEngagement ? this.meta.noteOriginEngagementRankingWeight : 0;
+		if (!(weight > 0)) return base;
+
+		const origin = await this.getOriginNotesScoresWithCache();
+		if (origin.size === 0) return base;
+
+		// 足した後で「信用しない」にされたサーバーの分は、ここで外す（点数は 72 時間で消える）
+		const ignoredHosts = this.meta.noteOriginEngagementIgnoredHosts;
+		const ignoredNoteIds = new Set<string>();
+		if (ignoredHosts.length > 0) {
+			const rows = await this.db.query<{ id: string; userHost: string }[]>(
+				'SELECT "id", "userHost" FROM "note" WHERE "id" = ANY($1::varchar[]) AND "userHost" IS NOT NULL',
+				[[...origin.keys()]],
+			);
+			for (const row of rows) {
+				if (isOriginHostIgnored(ignoredHosts, row.userHost)) ignoredNoteIds.add(row.id);
+			}
+		}
+
+		const merged = new Map(base);
+		for (const [noteId, score] of origin) {
+			if (ignoredNoteIds.has(noteId)) continue;
+			merged.set(noteId, (merged.get(noteId) ?? 0) + score * weight);
+		}
+		return merged;
+	}
+
+	@bindThis
+	public async getHanamiNotesRankingWithScores(threshold: number): Promise<[MiNote['id'], number][]> {
+		const scores = await this.getHanamiNotesScoresWithCache();
 		return Array.from(scores.entries())
 			.sort((a, b) => b[1] - a[1])
 			.slice(0, threshold);

@@ -37,6 +37,8 @@ import { AvatarDecorationService } from './AvatarDecorationService.js';
 import { CaptchaService } from './CaptchaService.js';
 import { CustomEmojiService } from './CustomEmojiService.js';
 import { CustomEmojiUsageService } from './CustomEmojiUsageService.js';
+import { NoteOriginEngagementService } from './NoteOriginEngagementService.js';
+import { NoteOriginEngagementQueryService } from './NoteOriginEngagementQueryService.js';
 import { DeleteAccountService } from './DeleteAccountService.js';
 import { DownloadService } from './DownloadService.js';
 import { EmojiImageFingerprintSourceService } from './EmojiImageFingerprintSourceService.js';
@@ -417,6 +419,8 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		CaptchaService,
 		CustomEmojiService,
 		CustomEmojiUsageService,
+		NoteOriginEngagementService,
+		NoteOriginEngagementQueryService,
 		DeleteAccountService,
 		DownloadService,
 		DriveService,
@@ -791,6 +795,8 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		CaptchaService,
 		CustomEmojiService,
 		CustomEmojiUsageService,
+		NoteOriginEngagementService,
+		NoteOriginEngagementQueryService,
 		DeleteAccountService,
 		DownloadService,
 		DriveService,

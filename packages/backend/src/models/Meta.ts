@@ -773,6 +773,39 @@ export class MiMeta {
 	})
 	public showRoleBadgesOfRemoteUsers: boolean;
 
+	/**
+	 * リモート投稿の反応（数・リアクション・リノート）を、発信元サーバーの公開 API から取りに行くか。
+	 */
+	@Column('boolean', {
+		default: true,
+	})
+	public enableNoteOriginEngagement: boolean;
+
+	/**
+	 * 誰も開いていない投稿も、裏で定期的に数を取りに行くか（投稿から 1 時間・6 時間・24 時間）。
+	 * 切ると、投稿の詳細を開いたときだけ取る。
+	 */
+	@Column('boolean', {
+		default: true,
+	})
+	public enableNoteOriginEngagementSweep: boolean;
+
+	/**
+	 * はなみTL の人気の点数に、発信元にだけある反応を足すときの重み（連合で届いた反応 1 件 = 1）。0 なら足さない。
+	 */
+	@Column('real', {
+		default: 0.5,
+	})
+	public noteOriginEngagementRankingWeight: number;
+
+	/**
+	 * 発信元から取った反応を信用しないサーバー。ここに入れたサーバーの投稿は、取りに行かず、取ってあった分も表示に使わない。
+	 */
+	@Column('varchar', {
+		length: 1024, array: true, default: '{}',
+	})
+	public noteOriginEngagementIgnoredHosts: string[];
+
 	@Column('boolean', {
 		default: false,
 	})

@@ -64,6 +64,7 @@ describe('NoteCreateService', () => {
 			renoteUserId: null,
 			renoteUserHost: null,
 			renoteChannelId: null,
+			originCounts: null,
 		};
 
 		const poll: IPoll = {

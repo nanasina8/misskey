@@ -47,6 +47,7 @@ const base: MiNote = {
 	renoteUserId: null,
 	renoteUserHost: null,
 	renoteChannelId: null,
+	originCounts: null,
 };
 
 describe('misc:is-renote', () => {

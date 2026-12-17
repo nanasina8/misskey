@@ -128,6 +128,7 @@ export const permissions = [
 	'read:admin:ad',
 	'write:admin:ai-moderation',
 	'read:admin:ai-moderation',
+	'read:admin:origin-engagement',
 	'write:invite-codes',
 	'read:invite-codes',
 	'write:clip-favorite',

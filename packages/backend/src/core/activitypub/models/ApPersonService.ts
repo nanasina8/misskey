@@ -301,7 +301,7 @@ export class ApPersonService implements OnModuleInit {
 	 * Personを作成します。
 	 */
 	@bindThis
-	public async createPerson(uri: string, resolver?: Resolver): Promise<MiRemoteUser> {
+	public async createPerson(uri: string, resolver?: Resolver, opts: { skipFeatured?: boolean } = {}): Promise<MiRemoteUser> {
 		if (typeof uri !== 'string') throw new Error('uri is not string');
 
 		const host = this.utilityService.punyHost(uri);
@@ -472,7 +472,10 @@ export class ApPersonService implements OnModuleInit {
 		}
 		//#endregion
 
-		await this.updateFeatured(user.id, resolver).catch(err => this.logger.error(err));
+		// 発信元の反応一覧から人をまとめて登録するときは、相手の負荷を減らすためピン留め投稿までは取りに行かない
+		if (!opts.skipFeatured) {
+			await this.updateFeatured(user.id, resolver).catch(err => this.logger.error(err));
+		}
 
 		return user;
 	}
@@ -670,7 +673,7 @@ export class ApPersonService implements OnModuleInit {
 	 * リモートサーバーからフェッチしてMisskeyに登録しそれを返します。
 	 */
 	@bindThis
-	public async resolvePerson(uri: string, resolver?: Resolver): Promise<MiLocalUser | MiRemoteUser> {
+	public async resolvePerson(uri: string, resolver?: Resolver, opts: { skipFeatured?: boolean } = {}): Promise<MiLocalUser | MiRemoteUser> {
 		//#region このサーバーに既に登録されていたらそれを返す
 		const exist = await this.fetchPerson(uri);
 		if (exist) return exist;
@@ -679,7 +682,7 @@ export class ApPersonService implements OnModuleInit {
 		// リモートサーバーからフェッチしてきて登録
 		// eslint-disable-next-line no-param-reassign
 		if (resolver == null) resolver = await this.apResolverService.createResolver();
-		return await this.createPerson(uri, resolver);
+		return await this.createPerson(uri, resolver, opts);
 	}
 
 	@bindThis

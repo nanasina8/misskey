@@ -23,6 +23,14 @@ type Call = {
 
 const range = { days: 7 };
 
+/** beforeAll で作った投稿の ID に置き換える目印 */
+const NOTE_ID = '$noteId';
+let noteId = '';
+
+function resolveParams(params: Record<string, unknown>): Record<string, unknown> {
+	return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, value === NOTE_ID ? noteId : value]));
+}
+
 /**
  * このフォークで足した API を、ほぼ空のサーバーで一通り呼ぶ。
  * 目的は「SQL の書き間違い・列の不足・権限の付け忘れ」を見つけること（中身の正しさは各機能のテストが見る）。
@@ -45,6 +53,20 @@ const calls: Call[] = [
 	{ endpoint: 'i/update-hanami-taste-cluster', params: { clusterId: 0, weight: 1 }, ok: [200, 204, 400, 404] },
 	// 絵文字ピッカーの検索結果を使われている順に並べるための使用状況
 	{ endpoint: 'emojis/usage', params: {} },
+	// 他のサーバーの投稿の反応。一般の人は普通の数・一覧として見る（このサーバーの投稿でも、一覧の SQL は最後まで通る）
+	{ endpoint: 'notes/origin-engagement/refresh', params: { noteId: NOTE_ID, syncLists: true } },
+	{ endpoint: 'notes/origin-engagement/renoters', params: { noteId: NOTE_ID }, anonymous: true },
+	{ endpoint: 'notes/origin-engagement/renoters', params: { noteId: NOTE_ID, limit: 5, sinceId: NOTE_ID }, anonymous: true },
+	// 取得経路などの内訳と管理画面はモデレーターだけ
+	{ endpoint: 'notes/origin-engagement/show', params: { noteId: NOTE_ID, syncLists: true }, adminOnly: true },
+	{ endpoint: 'notes/origin-engagement/reactions', params: { noteId: NOTE_ID }, adminOnly: true },
+	{ endpoint: 'notes/origin-engagement/reactions', params: { noteId: NOTE_ID, reaction: '👍', limit: 5 }, adminOnly: true },
+	{ endpoint: 'notes/origin-engagement/renotes', params: { noteId: NOTE_ID }, adminOnly: true },
+	{ endpoint: 'admin/origin-engagement/status', params: {}, adminOnly: true },
+	{ endpoint: 'admin/origin-engagement/hosts', params: {}, adminOnly: true },
+	{ endpoint: 'admin/origin-engagement/hosts', params: { host: 'example', limit: 5, offset: 5 }, adminOnly: true },
+	{ endpoint: 'admin/origin-engagement/notes', params: { host: 'origin.example' }, adminOnly: true },
+	{ endpoint: 'admin/origin-engagement/notes', params: { host: 'origin.example', sort: 'gap', limit: 5 }, adminOnly: true },
 	// 統計とチャートは管理者だけ（利用者には出さない裁定）。
 	{ endpoint: 'hanami/stats', params: {}, adminOnly: true },
 	{ endpoint: 'charts/hanami-timeline', params: { span: 'day', limit: 7 }, adminOnly: true },
@@ -96,6 +118,7 @@ const calls: Call[] = [
 	{ endpoint: 'admin/ai-moderation/trial', params: { text: 'これはテストです https://example.com/' }, adminOnly: true, ok: [200, 503] },
 	{ endpoint: 'admin/hanami/judge-trial', params: { limit: 1 }, adminOnly: true, ok: [200, 503] },
 	{ endpoint: 'admin/emoji/refingerprint', params: { scope: 'local' }, adminOnly: true, ok: [200, 204, 400] },
+	{ endpoint: 'admin/drive/files', params: { excludeUserImages: true }, adminOnly: true },
 ];
 
 describe('このフォークで足した API を一通り呼ぶ', () => {
@@ -108,7 +131,7 @@ describe('このフォークで足した API を一通り呼ぶ', () => {
 		// 反応・返信・リノートを少しだけ作り、空ではない状態で読む。
 		const note = await api('notes/create', { text: 'はなみ の API を一通り呼ぶ https://example.com/a' }, admin);
 		assert.strictEqual(note.status, 200);
-		const noteId = (note.body as { createdNote: { id: string } }).createdNote.id;
+		noteId = (note.body as { createdNote: { id: string } }).createdNote.id;
 		assert.strictEqual((await api('notes/reactions/create', { noteId, reaction: '👍' }, member)).status, 204);
 		assert.strictEqual((await api('notes/create', { replyId: noteId, text: 'へんしん @fork_admin' }, member)).status, 200);
 		assert.strictEqual((await api('notes/create', { renoteId: noteId }, member)).status, 200);
@@ -120,13 +143,13 @@ describe('このフォークで足した API を一通り呼ぶ', () => {
 		const label = `${call.endpoint} ${JSON.stringify(call.params)}`;
 
 		test(`管理者: ${label}`, async () => {
-			const res = await api(call.endpoint as never, call.params as never, admin);
+			const res = await api(call.endpoint as never, resolveParams(call.params) as never, admin);
 			const allowed = call.ok ?? [200, 204];
 			assert.ok(allowed.includes(res.status), `${label} → ${res.status} ${describeBody(res.body)}`);
 		});
 
 		test(`一般ユーザー: ${label}`, async () => {
-			const res = await api(call.endpoint as never, call.params as never, member);
+			const res = await api(call.endpoint as never, resolveParams(call.params) as never, member);
 			if (call.adminOnly) {
 				assert.strictEqual(res.status, 403, `${label} は一般ユーザーに 403 を返すこと → ${res.status} ${describeBody(res.body)}`);
 			} else {
@@ -136,12 +159,12 @@ describe('このフォークで足した API を一通り呼ぶ', () => {
 
 		if (call.anonymous) {
 			test(`未ログイン: ${label}`, async () => {
-				const res = await api(call.endpoint as never, call.params as never);
+				const res = await api(call.endpoint as never, resolveParams(call.params) as never);
 				assert.ok((call.ok ?? [200, 204]).includes(res.status), `${label} → ${res.status} ${describeBody(res.body)}`);
 			});
 		} else {
 			test(`未ログイン: ${label}`, async () => {
-				const res = await api(call.endpoint as never, call.params as never);
+				const res = await api(call.endpoint as never, resolveParams(call.params) as never);
 				// secure な API は未ログインに 400 ACCESS_DENIED を返す（本家と同じ）。
 				const denied = res.status === 401 || res.status === 403
 					|| (res.status === 400 && (res.body as { error?: { code?: string } } | null)?.error?.code === 'ACCESS_DENIED');

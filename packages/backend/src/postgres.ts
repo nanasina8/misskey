@@ -49,6 +49,9 @@ import { MiRenoteMuting } from '@/models/RenoteMuting.js';
 import { MiNote } from '@/models/Note.js';
 import { MiNoteFavorite } from '@/models/NoteFavorite.js';
 import { MiNoteReaction } from '@/models/NoteReaction.js';
+import { MiNoteOriginEngagement } from '@/models/NoteOriginEngagement.js';
+import { MiNoteOriginReaction } from '@/models/NoteOriginReaction.js';
+import { MiNoteOriginRenote } from '@/models/NoteOriginRenote.js';
 import { MiNoteThreadMuting } from '@/models/NoteThreadMuting.js';
 import { MiNoteDraft } from '@/models/NoteDraft.js';
 import { MiPage } from '@/models/Page.js';
@@ -245,6 +248,9 @@ export const entities = [
 	MiNote,
 	MiNoteFavorite,
 	MiNoteReaction,
+	MiNoteOriginEngagement,
+	MiNoteOriginReaction,
+	MiNoteOriginRenote,
 	MiNoteThreadMuting,
 	MiNoteDraft,
 	MiPage,

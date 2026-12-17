@@ -479,7 +479,7 @@ describe('common topic source fields (U-6, U-8)', () => {
 	test('V-14: captures all selected memberships before safety, keeps hidden metadata and selects only eligible representatives', async () => {
 		const topics = ['a', 'b', 'hidden'].map(term => ({ term, score: 2, distinctAuthors: 3, recentAuthors: 2, topicNoteIds: ['private', 'private', term], topicId: term, relatedTerms: ['関連'], startedAt: new Date(NOW).toISOString(), daily: term === 'b', representativeNoteIds: term === 'hidden' ? ['hidden'] : ['shared', term] }));
 		const computation = new HanamiCommonComputationService({ query: async () => [] } as never, { hanamiRecommendationAxisConfig: { globalPopular: { available: false }, exploration: { available: false } } } as never,
-			{ getGlobalNotesScoresWithCache: async () => new Map() } as never, {} as never,
+			{ getHanamiNotesScoresWithCache: async () => new Map() } as never, {} as never,
 			{ computeTrendBundle: async () => ({ computedAt: new Date(NOW).toISOString(), terms: topics, noteCandidates: [] }) } as never,
 			{ filterCommonEligibleNotes: async () => new Map([['shared', 'u'], ['a', 'u'], ['b', 'u']]) } as never);
 		const source = await computation.buildSourceBundle({ generationId: 'g', generationFence: '1', generatedAt: new Date(NOW).toISOString(), sourceAsOf: new Date(NOW), signal: new AbortController().signal });

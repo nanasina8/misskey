@@ -112,6 +112,7 @@ function generateDummyNote(override?: Partial<MiNote>): MiNote {
 		renoteUserHost: null,
 		renoteChannelId: null,
 		isNoteInHanaMode: false,
+		originCounts: null,
 		...override,
 	};
 }

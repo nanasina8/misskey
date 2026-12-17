@@ -147,6 +147,11 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		to: '/admin/federation-job-queue',
 		active: currentPage.value?.route.name === 'federationJobQueue',
 	}, {
+		icon: 'ti ti-world-download',
+		text: i18n.ts._hana._originEngagement._admin.title,
+		to: '/admin/origin-engagement',
+		active: currentPage.value?.route.name === 'origin-engagement',
+	}, {
 		icon: 'ti ti-clock-play',
 		text: i18n.ts.jobQueue,
 		to: '/admin/job-queue',

@@ -447,6 +447,10 @@ export const ROUTE_DEF = [{
 		name: 'federation',
 		component: page(() => import('@/pages/admin/federation.vue')),
 	}, {
+		path: '/origin-engagement',
+		name: 'origin-engagement',
+		component: page(() => import('@/pages/admin/origin-engagement.vue')),
+	}, {
 		path: '/announcements',
 		name: 'announcements',
 		component: page(() => import('@/pages/admin/announcements.vue')),

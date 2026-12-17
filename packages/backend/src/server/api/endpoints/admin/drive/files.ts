@@ -45,6 +45,11 @@ export const paramDef = {
 			default: null,
 			description: 'The local host is represented with `null`.',
 		},
+		excludeUserImages: {
+			type: 'boolean',
+			default: false,
+			description: 'Exclude files that are currently used as an avatar or a banner of a user.',
+		},
 	},
 	required: [],
 } as const;
@@ -81,6 +86,12 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				} else {
 					query.andWhere('file.type = :type', { type: ps.type });
 				}
+			}
+
+			// ユーザーのアイコン・ヘッダーに使われているファイルを外す（リモートユーザーの分で一覧が埋まるのを避ける）
+			if (ps.excludeUserImages) {
+				query.andWhere('NOT EXISTS (SELECT 1 FROM "user" "avatarOwner" WHERE "avatarOwner"."avatarId" = file.id)');
+				query.andWhere('NOT EXISTS (SELECT 1 FROM "user" "bannerOwner" WHERE "bannerOwner"."bannerId" = file.id)');
 			}
 
 			const files = await query.limit(ps.limit).getMany();

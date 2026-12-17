@@ -771,7 +771,8 @@ export class HanamiForYouService {
 
 	/** globalPopular: グローバル人気（公共圏の発見・§4）。engagement 順 × 作者親和度リランク × taste クラスタ枠。 */
 	private async globalPopularCandidates(meId: MiUser['id'], alsRunId: string | null, served: ReadonlySet<string>, seen: ReadonlySet<string>): Promise<ForYouCandidate[]> {
-		const ranked = await this.featuredService.getGlobalNotesRankingWithScores(GLOBAL_POPULAR_POOL);
+		// 発信元にだけある反応も重みをかけて足した、はなみTL 用の人気
+		const ranked = await this.featuredService.getHanamiNotesRankingWithScores(GLOBAL_POPULAR_POOL);
 		const candidates = ranked.length === 0
 			? await this.dbGlobalPopularFallbackCandidates(GLOBAL_POPULAR_POOL)
 			: ranked.map(([noteId, score]) => ({ noteId, score }));
@@ -1041,7 +1042,7 @@ export class HanamiForYouService {
 
 	/** exploration: globalPopular 母集団からの新鮮候補（§4/§14-D1）。recency 順にして top と差別化、bubble化防止。 */
 	private async explorationCandidates(): Promise<ForYouCandidate[]> {
-		const ranked = await this.featuredService.getGlobalNotesRankingWithScores(EXPLORATION_POOL);
+		const ranked = await this.featuredService.getHanamiNotesRankingWithScores(EXPLORATION_POOL);
 		if (ranked.length === 0) return this.dbRecentExplorationFallbackCandidates(EXPLORATION_POOL);
 		// 新鮮さ重視: noteId（=時刻）降順。interleave の作者dedup と既出統合で多様性を確保する。
 		return ranked.map(([noteId]) => noteId).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)).map((noteId, i) => ({ noteId, score: 1 - i / EXPLORATION_POOL }));

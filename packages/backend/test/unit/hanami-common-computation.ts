@@ -29,7 +29,7 @@ function createComputation(options: {
 	const scores = options.scores ?? new Map<string, number>();
 	const trend = options.trend ?? emptyTrend();
 	const db = { query: jest.fn(options.dbQuery ?? (async () => [])) };
-	const featuredService = { getGlobalNotesScoresWithCache: jest.fn(async (..._args: unknown[]) => scores) };
+	const featuredService = { getHanamiNotesScoresWithCache: jest.fn(async (..._args: unknown[]) => scores) };
 	const idService = { gen: jest.fn((..._args: unknown[]) => 'fallback-since-id') };
 	const trendService = { computeTrendBundle: jest.fn(async (_scores: ReadonlyMap<string, number>) => trend) };
 	const safetyService = {
@@ -92,7 +92,7 @@ describe('HanamiCommonComputationService', () => {
 
 		const result = await setup.service.buildSourceBundle(buildInput(new AbortController().signal));
 
-		expect(setup.featuredService.getGlobalNotesScoresWithCache).toHaveBeenCalledTimes(1);
+		expect(setup.featuredService.getHanamiNotesScoresWithCache).toHaveBeenCalledTimes(1);
 		expect(setup.trendService.computeTrendBundle).toHaveBeenCalledTimes(1);
 		const observedScores = setup.trendService.computeTrendBundle.mock.calls[0]![0];
 		expect(observedScores).toBe(scores);
@@ -338,12 +338,12 @@ describe('HanamiCommonComputationService', () => {
 		const beforeReason = new Error('before');
 		beforeController.abort(beforeReason);
 		await expect(before.service.buildSourceBundle(buildInput(beforeController.signal))).rejects.toBe(beforeReason);
-		expect(before.featuredService.getGlobalNotesScoresWithCache).not.toHaveBeenCalled();
+		expect(before.featuredService.getHanamiNotesScoresWithCache).not.toHaveBeenCalled();
 
 		const afterController = new AbortController();
 		const afterReason = new Error('after Featured');
 		const after = createComputation({ scores: new Map([['note', 1]]) });
-		after.featuredService.getGlobalNotesScoresWithCache.mockImplementation(async () => {
+		after.featuredService.getHanamiNotesScoresWithCache.mockImplementation(async () => {
 			afterController.abort(afterReason);
 			return after.scores;
 		});

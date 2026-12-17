@@ -12,6 +12,9 @@ import { DI } from '@/di-symbols.js';
 import { QueryService } from '@/core/QueryService.js';
 import { CacheService } from '@/core/CacheService.js';
 import { GetterService } from '@/server/api/GetterService.js';
+import { NoteOriginEngagementQueryService } from '@/core/NoteOriginEngagementQueryService.js';
+import { UserEntityService } from '@/core/entities/UserEntityService.js';
+import { IdService } from '@/core/IdService.js';
 import { ApiError } from '../../error.js';
 
 export const meta = {
@@ -65,6 +68,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private noteEntityService: NoteEntityService,
 		private queryService: QueryService,
 		private getterService: GetterService,
+		private noteOriginEngagementQueryService: NoteOriginEngagementQueryService,
+		private userEntityService: UserEntityService,
+		private idService: IdService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
 			const note = await this.getterService.getNote(ps.noteId).catch(err => {
@@ -97,8 +103,31 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			}
 
 			const reactions = await query.limit(ps.limit).getMany();
+			const packed = await this.noteReactionEntityService.packMany(reactions, me);
 
-			return await this.noteReactionEntityService.packMany(reactions, me);
+			// 他のサーバーの投稿では、発信元から取ったリアクション（このサーバーに登録できている人の分）も、普通のリアクションとして混ぜる
+			if (!this.noteOriginEngagementQueryService.canMergeIntoDisplay(note)) return packed;
+
+			const originRows = await this.noteOriginEngagementQueryService.findOriginReactionsForDisplay(note, me, ps);
+			if (originRows.length === 0) return packed;
+
+			const users = new Map((await this.userEntityService.packMany(originRows.map(x => x.userId!), me)).map(x => [x.id, x]));
+			const fromOrigin = originRows.flatMap(row => {
+				const user = users.get(row.userId!);
+				if (user == null) return [];
+				return [{
+					id: row.id,
+					createdAt: (row.reactedAt ?? this.idService.parse(row.id).date).toISOString(),
+					user,
+					type: row.reaction,
+				}];
+			});
+
+			// makePaginationQuery と同じ向きに並べ直して、件数を揃える
+			const ascending = (ps.sinceId != null && ps.untilId == null) || (ps.sinceId == null && ps.untilId == null && !!ps.sinceDate && !ps.untilDate);
+			return [...packed, ...fromOrigin]
+				.sort((a, b) => ascending ? (a.id < b.id ? -1 : 1) : (a.id < b.id ? 1 : -1))
+				.slice(0, ps.limit);
 		});
 	}
 }

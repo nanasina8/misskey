@@ -338,6 +338,8 @@ export class HttpRequestService {
 			size?: number,
 			bypassProxy?: boolean,
 			isLocalAddressAllowed?: boolean,
+			/** 省略時はリダイレクトに従う */
+			redirect?: 'follow' | 'manual' | 'error',
 		} = {},
 		extra: HttpRequestSendOptions = {
 			throwErrorWhenResponseNotOk: true,
@@ -363,6 +365,7 @@ export class HttpRequestService {
 			size: args.size ?? 10 * 1024 * 1024,
 			agent: (url) => this.getAgentByUrl(url, args.bypassProxy ?? false, isLocalAddressAllowed),
 			signal: controller.signal,
+			redirect: args.redirect,
 		});
 
 		if (!res.ok && extra.throwErrorWhenResponseNotOk) {

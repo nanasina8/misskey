@@ -188,6 +188,10 @@ const REPEATABLE_SYSTEM_JOB_DEF: RepeatableSystemJobDefinition[] = [{
 }, {
 	name: 'aiModerationCheck',
 	pattern: '*/2 * * * *',
+}, {
+	name: 'noteOriginEngagementSweep',
+	// 他のサーバーの投稿の反応の数を、発信元から裏で取る（毎時 5 分・35 分。ほかの定期ジョブと重ねない）
+	pattern: '5,35 * * * *',
 }];
 
 function parseRedisInfo(infoText: string): Record<string, string> {

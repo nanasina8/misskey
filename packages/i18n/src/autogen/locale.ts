@@ -11377,6 +11377,10 @@ export interface Locale extends ILocale {
          */
         "read:admin:ai-moderation": string;
         /**
+         * 発信元の反応の内訳と取得状況を見る
+         */
+        "read:admin:origin-engagement": string;
+        /**
          * 招待コードを作成する
          */
         "write:invite-codes": string;
@@ -17914,6 +17918,386 @@ export interface Locale extends ILocale {
              * 有効の場合はサーバーのProxy設定と除外設定に従います。無効の場合は判定サービスへ直接接続します。
              */
             "useProxyDescription": string;
+        };
+        "_originEngagement": {
+            /**
+             * 発信元
+             */
+            "tab": string;
+            /**
+             * 発信元サーバーが答えた数と一覧です。一般の人には、このサーバーに届いた分と合わせて普通の数・一覧として見えています（経路や未登録の印は見えません）。
+             */
+            "caution": string;
+            /**
+             * 「このサーバー」「連合」はこのサーバーに届いている反応、「発信元」は発信元サーバーから取ったものです。同じ反応があとから連合で届くと、そちらに置き換わります。
+             */
+            "routeHelp": string;
+            /**
+             * 取得経路
+             */
+            "route": string;
+            /**
+             * 取得: {time}
+             */
+            "fetchedAt": ParameterizedString<"time">;
+            /**
+             * 日時不明
+             */
+            "unknownTime": string;
+            /**
+             * 未登録
+             */
+            "notRegistered": string;
+            /**
+             * 一覧を取得しています…
+             */
+            "syncing": string;
+            /**
+             * 一覧の取得に失敗しました。
+             */
+            "listError": string;
+            /**
+             * 混み合っているため、一覧はまだ取得していません。
+             */
+            "notSynced": string;
+            /**
+             * 数が多いため、新しい方から一部だけ取得しています。
+             */
+            "incomplete": string;
+            /**
+             * {n}人はまだこのサーバーに登録できていません。
+             */
+            "unresolved": ParameterizedString<"n">;
+            /**
+             * もう一度取得
+             */
+            "fetchAgain": string;
+            /**
+             * 少し時間をおいてから、もう一度お試しください。
+             */
+            "tryLater": string;
+            "_routes": {
+                /**
+                 * このサーバー
+                 */
+                "local": string;
+                /**
+                 * 連合
+                 */
+                "federation": string;
+                /**
+                 * 発信元
+                 */
+                "origin": string;
+                /**
+                 * 発信元の API（Misskey 系）
+                 */
+                "misskeyApi": string;
+                /**
+                 * 発信元の API（Mastodon 系）
+                 */
+                "mastodonApi": string;
+            };
+            "_states": {
+                /**
+                 * 機能が止まっているため、取得していません。取ってあった数も表示に使っていません。
+                 */
+                "disabled": string;
+                /**
+                 * 信用しないサーバーにしているため、表示にもはなみTLにも使っていません。
+                 */
+                "ignored": string;
+                /**
+                 * 発信元サーバーが、ログインしていない人への公開を止めているため取得できません。
+                 */
+                "restricted": string;
+                /**
+                 * 発信元サーバーにこの投稿がもうありません。
+                 */
+                "gone": string;
+                /**
+                 * この種類のサーバーからは取得できません。
+                 */
+                "unsupported": string;
+                /**
+                 * 連合を止めているサーバーなので取得しません。
+                 */
+                "notAllowed": string;
+                /**
+                 * 取得に失敗しました。しばらくしてから開き直してください。
+                 */
+                "error": string;
+            };
+            "_statusShort": {
+                /**
+                 * 成功
+                 */
+                "ok": string;
+                /**
+                 * 断られた
+                 */
+                "restricted": string;
+                /**
+                 * 消えていた
+                 */
+                "gone": string;
+                /**
+                 * 取得できない種類
+                 */
+                "unsupported": string;
+                /**
+                 * 連合を止めている
+                 */
+                "notAllowed": string;
+                /**
+                 * 失敗
+                 */
+                "error": string;
+            };
+            /**
+             * 他のサーバーの投稿の反応を、発信元から取得する
+             */
+            "enable": string;
+            /**
+             * 他のサーバーの投稿のリアクションとリノートを発信元サーバーの公開 API から取得し、このサーバーに届いた分と合わせて普通の数・一覧として表示します。一覧に出てきた人はこのサーバーに登録します。
+             */
+            "enableDescription": string;
+            "_admin": {
+                /**
+                 * 発信元の反応
+                 */
+                "title": string;
+                /**
+                 * 他のサーバーの投稿のリアクション・リノートを、発信元から取ってきた結果です。おかしな数を答えるサーバーは「信用しない」にすると、表示にもはなみTLにも使わなくなります。
+                 */
+                "description": string;
+                /**
+                 * 設定を変えられるのは管理者だけです。
+                 */
+                "adminOnly": string;
+                /**
+                 * 誰も開いていない投稿も、裏で定期的に取得する
+                 */
+                "sweep": string;
+                /**
+                 * 投稿から 1 時間・6 時間・24 時間たったところで、サーバーごとにまとめて数を取ります（30 分ごと）。切ると、投稿の詳細を開いたときだけ取ります。
+                 */
+                "sweepDescription": string;
+                /**
+                 * はなみTLの人気に使う重み
+                 */
+                "rankingWeight": string;
+                /**
+                 * 発信元にだけある反応（1 投稿 100 件まで）を、はなみTLの人気の点数に足すときの重みです。みつけるには使いません。
+                 */
+                "rankingWeightDescription": string;
+                /**
+                 * 発信元の {n} 件を、このサーバーのリアクション 1 件として数えます
+                 */
+                "weightCaption": ParameterizedString<"n">;
+                "_weights": {
+                    /**
+                     * 使わない
+                     */
+                    "off": string;
+                    /**
+                     * 弱め
+                     */
+                    "weak": string;
+                    /**
+                     * 標準
+                     */
+                    "normal": string;
+                    /**
+                     * 強め
+                     */
+                    "strong": string;
+                    /**
+                     * そのほか（{value}）
+                     */
+                    "custom": ParameterizedString<"value">;
+                };
+                /**
+                 * 定期取得の様子
+                 */
+                "sweepStatus": string;
+                /**
+                 * 機能が止まっているため、取得していません。
+                 */
+                "disabled": string;
+                /**
+                 * 裏の定期取得を止めています。投稿の詳細を開いたときだけ取得します。
+                 */
+                "sweepOff": string;
+                /**
+                 * 最後の定期取得
+                 */
+                "lastRun": string;
+                /**
+                 * まだ動いていません
+                 */
+                "neverRun": string;
+                /**
+                 * 問い合わせた投稿
+                 */
+                "runChecked": string;
+                /**
+                 * {checked} 件（答えあり {found}・なし {missing}）
+                 */
+                "runCheckedValue": ParameterizedString<"checked" | "found" | "missing">;
+                /**
+                 * 頼んだ回数
+                 */
+                "runRequests": string;
+                /**
+                 * まとめて {bulk} 回・1 件ずつ {single} 回（失敗 {failed}）
+                 */
+                "runRequestsValue": ParameterizedString<"bulk" | "single" | "failed">;
+                /**
+                 * 開いたときに取ってあったので省いた投稿
+                 */
+                "runFresh": string;
+                /**
+                 * はなみTLの人気に足した数
+                 */
+                "runCredited": string;
+                /**
+                 * 直近 24 時間
+                 */
+                "last24h": string;
+                /**
+                 * {runs} 回・問い合わせ {checked} 件・頼みごと {requests} 回・人気に足した数 {credited}
+                 */
+                "last24hValue": ParameterizedString<"runs" | "checked" | "requests" | "credited">;
+                /**
+                 * 上限に届いたため、最後の回は取りきれていません。残りは次の回に取ります。
+                 */
+                "truncated": string;
+                /**
+                 * 定期取得から外しているサーバー
+                 */
+                "skippedHosts": string;
+                /**
+                 * ありません
+                 */
+                "noSkippedHosts": string;
+                /**
+                 * {time}まで
+                 */
+                "until": ParameterizedString<"time">;
+                "_skipReasons": {
+                    /**
+                     * まとめて取る API が無い（このサーバーに反応がある投稿だけ 1 件ずつ取る）
+                     */
+                    "noBulk": string;
+                    /**
+                     * ログインしていない人には見せない設定
+                     */
+                    "restricted": string;
+                    /**
+                     * 頼みすぎと言われた
+                     */
+                    "rateLimited": string;
+                    /**
+                     * 失敗した
+                     */
+                    "error": string;
+                };
+                /**
+                 * サーバーごと
+                 */
+                "hosts": string;
+                /**
+                 * 直近 1 週間に取得した投稿の合計です。「別のサーバーの人」は発信元以外のサーバーの人のリアクションで、本当かどうか確かめられません。
+                 */
+                "hostsDescription": string;
+                /**
+                 * まだ取得した投稿がありません
+                 */
+                "noHosts": string;
+                /**
+                 * 取得した投稿 {ok}/{total} 件
+                 */
+                "noteCount": ParameterizedString<"ok" | "total">;
+                /**
+                 * 最後に取得
+                 */
+                "lastFetched": string;
+                /**
+                 * リアクション（発信元／届いた分）
+                 */
+                "reactions": string;
+                /**
+                 * リノート（発信元／届いた分）
+                 */
+                "renotes": string;
+                /**
+                 * 別のサーバーの人
+                 */
+                "thirdParty": string;
+                /**
+                 * 未登録の人
+                 */
+                "unregistered": string;
+                /**
+                 * 信用しない
+                 */
+                "ignore": string;
+                /**
+                 * 信用する
+                 */
+                "unignore": string;
+                /**
+                 * {host} を信用しないサーバーにしますか？このサーバーから取った数は表示にもはなみTLにも使わなくなり、以後は取得もしません。
+                 */
+                "ignoreConfirm": ParameterizedString<"host">;
+                /**
+                 * {host} は {entries} の指定で信用しないサーバーになっています。{entries} の指定を外すと、その下のほかのサーバーも信用する側に戻ります。外しますか？
+                 */
+                "unignoreParentConfirm": ParameterizedString<"host" | "entries" | "entries">;
+                /**
+                 * 信用しないサーバー
+                 */
+                "ignoredHosts": string;
+                /**
+                 * ここにあるサーバー（サブドメインを含む）からは取得せず、取ってあった数も使いません。
+                 */
+                "ignoredHostsDescription": string;
+                /**
+                 * 追加
+                 */
+                "addIgnoredHost": string;
+                /**
+                 * 投稿を見る
+                 */
+                "showNotes": string;
+                /**
+                 * 閉じる
+                 */
+                "hideNotes": string;
+                /**
+                 * 新しい順
+                 */
+                "sortRecent": string;
+                /**
+                 * 差が大きい順
+                 */
+                "sortGap": string;
+                /**
+                 * （本文なし）
+                 */
+                "noText": string;
+            };
+        };
+        "_adminFiles": {
+            /**
+             * アイコンとバナーを除く
+             */
+            "excludeUserImages": string;
+            /**
+             * ユーザーがいま使っているアイコンとバナーを一覧から外します。差し替える前の画像は表示されます。
+             */
+            "excludeUserImagesDescription": string;
         };
     };
 }

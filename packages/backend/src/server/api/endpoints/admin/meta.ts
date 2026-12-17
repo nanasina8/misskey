@@ -665,6 +665,25 @@ export const meta = {
 				type: 'boolean',
 				optional: false, nullable: false,
 			},
+			enableNoteOriginEngagement: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			noteOriginEngagementIgnoredHosts: {
+				type: 'array',
+				optional: false, nullable: false,
+				items: {
+					type: 'string',
+				},
+			},
+			enableNoteOriginEngagementSweep: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			noteOriginEngagementRankingWeight: {
+				type: 'number',
+				optional: false, nullable: false,
+			},
 			aiModerationEnabled: {
 				type: 'boolean',
 				optional: false, nullable: false,
@@ -896,6 +915,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				remoteNotesCleaningExpiryDaysForEachNotes: instance.remoteNotesCleaningExpiryDaysForEachNotes,
 				remoteNotesCleaningMaxProcessingDurationInMinutes: instance.remoteNotesCleaningMaxProcessingDurationInMinutes,
 				showRoleBadgesOfRemoteUsers: instance.showRoleBadgesOfRemoteUsers,
+				enableNoteOriginEngagement: instance.enableNoteOriginEngagement,
+				noteOriginEngagementIgnoredHosts: instance.noteOriginEngagementIgnoredHosts,
+				enableNoteOriginEngagementSweep: instance.enableNoteOriginEngagementSweep,
+				noteOriginEngagementRankingWeight: instance.noteOriginEngagementRankingWeight,
 				aiModerationEnabled: instance.aiModerationEnabled,
 				aiModerationNewAuthorDays: instance.aiModerationNewAuthorDays,
 				aiModerationDailyLimit: instance.aiModerationDailyLimit,

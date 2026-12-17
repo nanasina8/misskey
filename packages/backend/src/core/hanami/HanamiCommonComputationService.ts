@@ -253,7 +253,8 @@ export class HanamiCommonComputationService implements HanamiCommonComputationPo
 		const enabled = new Set(enabledAxes);
 		const axisConfigAt = this.nowIso();
 
-		const featuredScores = await this.runSourcePhase(input.signal, () => this.featuredService.getGlobalNotesScoresWithCache());
+		// はなみTL の人気には、発信元にだけある反応も重みをかけて足す（みつけるは足さない）
+		const featuredScores = await this.runSourcePhase(input.signal, () => this.featuredService.getHanamiNotesScoresWithCache());
 		const featuredAt = this.nowIso();
 		const featured = this.rankFeatured(featuredScores);
 

@@ -150,6 +150,11 @@ import type {
 	AdminInviteListRequest,
 	AdminInviteListResponse,
 	AdminMetaResponse,
+	AdminOriginEngagementHostsRequest,
+	AdminOriginEngagementHostsResponse,
+	AdminOriginEngagementNotesRequest,
+	AdminOriginEngagementNotesResponse,
+	AdminOriginEngagementStatusResponse,
 	AdminPromoCreateRequest,
 	AdminQueueClearRequest,
 	AdminQueueDeliverDelayedResponse,
@@ -627,6 +632,16 @@ import type {
 	NotesLocalTimelineResponse,
 	NotesMentionsRequest,
 	NotesMentionsResponse,
+	NotesOriginEngagementReactionsRequest,
+	NotesOriginEngagementReactionsResponse,
+	NotesOriginEngagementRefreshRequest,
+	NotesOriginEngagementRefreshResponse,
+	NotesOriginEngagementRenotersRequest,
+	NotesOriginEngagementRenotersResponse,
+	NotesOriginEngagementRenotesRequest,
+	NotesOriginEngagementRenotesResponse,
+	NotesOriginEngagementShowRequest,
+	NotesOriginEngagementShowResponse,
 	NotesPollsRecommendationRequest,
 	NotesPollsRecommendationResponse,
 	NotesPollsVoteRequest,
@@ -869,6 +884,9 @@ export type Endpoints = {
 	'admin/invite/create': { req: AdminInviteCreateRequest; res: AdminInviteCreateResponse };
 	'admin/invite/list': { req: AdminInviteListRequest; res: AdminInviteListResponse };
 	'admin/meta': { req: EmptyRequest; res: AdminMetaResponse };
+	'admin/origin-engagement/hosts': { req: AdminOriginEngagementHostsRequest; res: AdminOriginEngagementHostsResponse };
+	'admin/origin-engagement/notes': { req: AdminOriginEngagementNotesRequest; res: AdminOriginEngagementNotesResponse };
+	'admin/origin-engagement/status': { req: EmptyRequest; res: AdminOriginEngagementStatusResponse };
 	'admin/promo/create': { req: AdminPromoCreateRequest; res: EmptyResponse };
 	'admin/queue/clear': { req: AdminQueueClearRequest; res: EmptyResponse };
 	'admin/queue/deliver-delayed': { req: EmptyRequest; res: AdminQueueDeliverDelayedResponse };
@@ -1177,6 +1195,11 @@ export type Endpoints = {
 	'notes/hybrid-timeline': { req: NotesHybridTimelineRequest; res: NotesHybridTimelineResponse };
 	'notes/local-timeline': { req: NotesLocalTimelineRequest; res: NotesLocalTimelineResponse };
 	'notes/mentions': { req: NotesMentionsRequest; res: NotesMentionsResponse };
+	'notes/origin-engagement/reactions': { req: NotesOriginEngagementReactionsRequest; res: NotesOriginEngagementReactionsResponse };
+	'notes/origin-engagement/refresh': { req: NotesOriginEngagementRefreshRequest; res: NotesOriginEngagementRefreshResponse };
+	'notes/origin-engagement/renoters': { req: NotesOriginEngagementRenotersRequest; res: NotesOriginEngagementRenotersResponse };
+	'notes/origin-engagement/renotes': { req: NotesOriginEngagementRenotesRequest; res: NotesOriginEngagementRenotesResponse };
+	'notes/origin-engagement/show': { req: NotesOriginEngagementShowRequest; res: NotesOriginEngagementShowResponse };
 	'notes/polls/recommendation': { req: NotesPollsRecommendationRequest; res: NotesPollsRecommendationResponse };
 	'notes/polls/vote': { req: NotesPollsVoteRequest; res: EmptyResponse };
 	'notes/reactions': { req: NotesReactionsRequest; res: NotesReactionsResponse };

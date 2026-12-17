@@ -863,6 +863,33 @@ export type paths = {
          */
         post: operations['admin___meta'];
     };
+    '/admin/origin-engagement/hosts': {
+        /**
+         * admin/origin-engagement/hosts
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:origin-engagement*
+         */
+        post: operations['admin___origin-engagement___hosts'];
+    };
+    '/admin/origin-engagement/notes': {
+        /**
+         * admin/origin-engagement/notes
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:origin-engagement*
+         */
+        post: operations['admin___origin-engagement___notes'];
+    };
+    '/admin/origin-engagement/status': {
+        /**
+         * admin/origin-engagement/status
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:origin-engagement*
+         */
+        post: operations['admin___origin-engagement___status'];
+    };
     '/admin/promo/create': {
         /**
          * admin/promo/create
@@ -3676,6 +3703,51 @@ export type paths = {
          *     **Credential required**: *Yes* / **Permission**: *read:account*
          */
         post: operations['notes___mentions'];
+    };
+    '/notes/origin-engagement/reactions': {
+        /**
+         * notes/origin-engagement/reactions
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:origin-engagement*
+         */
+        post: operations['notes___origin-engagement___reactions'];
+    };
+    '/notes/origin-engagement/refresh': {
+        /**
+         * notes/origin-engagement/refresh
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:account*
+         */
+        post: operations['notes___origin-engagement___refresh'];
+    };
+    '/notes/origin-engagement/renoters': {
+        /**
+         * notes/origin-engagement/renoters
+         * @description No description provided.
+         *
+         *     **Credential required**: *No*
+         */
+        post: operations['notes___origin-engagement___renoters'];
+    };
+    '/notes/origin-engagement/renotes': {
+        /**
+         * notes/origin-engagement/renotes
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:origin-engagement*
+         */
+        post: operations['notes___origin-engagement___renotes'];
+    };
+    '/notes/origin-engagement/show': {
+        /**
+         * notes/origin-engagement/show
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:origin-engagement*
+         */
+        post: operations['notes___origin-engagement___show'];
     };
     '/notes/polls/recommendation': {
         /**
@@ -10439,6 +10511,11 @@ export interface operations {
                      * @default null
                      */
                     hostname?: string | null;
+                    /**
+                     * @description Exclude files that are currently used as an avatar or a banner of a user.
+                     * @default false
+                     */
+                    excludeUserImages?: boolean;
                 };
             };
         };
@@ -15536,6 +15613,10 @@ export interface operations {
                         remoteNotesCleaningExpiryDaysForEachNotes: number;
                         remoteNotesCleaningMaxProcessingDurationInMinutes: number;
                         showRoleBadgesOfRemoteUsers: boolean;
+                        enableNoteOriginEngagement: boolean;
+                        noteOriginEngagementIgnoredHosts: string[];
+                        enableNoteOriginEngagementSweep: boolean;
+                        noteOriginEngagementRankingWeight: number;
                         aiModerationEnabled: boolean;
                         aiModerationNewAuthorDays: number;
                         aiModerationDailyLimit: number;
@@ -15552,6 +15633,269 @@ export interface operations {
                         aiModerationAutoHideThreshold: number;
                         aiModerationAutoHideDailyLimit: number;
                         aiModerationAutoHideHosts: boolean;
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'admin___origin-engagement___hosts': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    host?: string | null;
+                    /** @default 30 */
+                    limit?: number;
+                    /** @default 0 */
+                    offset?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        host: string;
+                        ignored: boolean;
+                        noteCount: number;
+                        okCount: number;
+                        /** Format: date-time */
+                        lastFetchedAt: string;
+                        /** @enum {string} */
+                        lastStatus: 'ok' | 'restricted' | 'gone' | 'unsupported' | 'notAllowed' | 'error';
+                        originReactionCount: number;
+                        federatedReactionCount: number;
+                        originRenoteCount: number;
+                        federatedRenoteCount: number;
+                        listedReactionCount: number;
+                        thirdPartyReactionCount: number;
+                        unregisteredCount: number;
+                    }[];
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'admin___origin-engagement___notes': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    host: string;
+                    /**
+                     * @default recent
+                     * @enum {string}
+                     */
+                    sort?: 'recent' | 'gap';
+                    /** @default 20 */
+                    limit?: number;
+                    /** @default 0 */
+                    offset?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** Format: id */
+                        noteId: string;
+                        uri: string | null;
+                        url: string | null;
+                        text: string | null;
+                        /** @enum {string} */
+                        status: 'ok' | 'restricted' | 'gone' | 'unsupported' | 'notAllowed' | 'error';
+                        /** Format: date-time */
+                        fetchedAt: string;
+                        originReactionCount: number;
+                        federatedReactionCount: number;
+                        originRenoteCount: number;
+                        federatedRenoteCount: number;
+                        listedReactionCount: number;
+                        thirdPartyReactionCount: number;
+                        unregisteredCount: number;
+                    }[];
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'admin___origin-engagement___status': {
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        enabled: boolean;
+                        sweepEnabled: boolean;
+                        rankingWeight: number;
+                        ignoredHosts: string[];
+                        runs: {
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            finishedAt: string;
+                            due: number;
+                            checked: number;
+                            found: number;
+                            missing: number;
+                            alreadyFresh: number;
+                            bulkRequests: number;
+                            singleRequests: number;
+                            failedRequests: number;
+                            hostsSkipped: number;
+                            credited: number;
+                            truncated: boolean;
+                        }[];
+                        skippedHosts: {
+                            host: string;
+                            /** @enum {string} */
+                            reason: 'noBulk' | 'restricted' | 'rateLimited' | 'error';
+                            /** Format: date-time */
+                            until: string;
+                        }[];
                     };
                 };
             };
@@ -19108,6 +19452,10 @@ export interface operations {
                     remoteNotesCleaningExpiryDaysForEachNotes?: number;
                     remoteNotesCleaningMaxProcessingDurationInMinutes?: number;
                     showRoleBadgesOfRemoteUsers?: boolean;
+                    enableNoteOriginEngagement?: boolean;
+                    noteOriginEngagementIgnoredHosts?: string[] | null;
+                    enableNoteOriginEngagementSweep?: boolean;
+                    noteOriginEngagementRankingWeight?: number;
                     aiModerationEnabled?: boolean;
                     aiModerationNewAuthorDays?: number;
                     aiModerationDailyLimit?: number;
@@ -38072,6 +38420,451 @@ export interface operations {
             };
             /** @description I'm Ai */
             418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'notes___origin-engagement___reactions': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    noteId: string;
+                    reaction?: string | null;
+                    /** @default 10 */
+                    limit?: number;
+                    /** Format: misskey:id */
+                    sinceId?: string;
+                    /** Format: misskey:id */
+                    untilId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** Format: id */
+                        id: string;
+                        reaction: string;
+                        emojiUrl: string | null;
+                        /** @enum {string} */
+                        route: 'local' | 'federation' | 'misskey-api' | 'mastodon-api';
+                        /** Format: date-time */
+                        reactedAt: string | null;
+                        /** Format: date-time */
+                        fetchedAt: string | null;
+                        username: string;
+                        host: string | null;
+                        user: components['schemas']['UserLite'] | null;
+                    }[];
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'notes___origin-engagement___refresh': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    noteId: string;
+                    /** @default false */
+                    syncLists?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        reactions: {
+                            [key: string]: number;
+                        };
+                        reactionEmojis: {
+                            [key: string]: string;
+                        };
+                        reactionLocalEmojis: {
+                            [key: string]: string;
+                        };
+                        reactionCount: number;
+                        renoteCount: number;
+                        syncing: boolean;
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'notes___origin-engagement___renoters': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    noteId: string;
+                    /** @default 10 */
+                    limit?: number;
+                    /** Format: misskey:id */
+                    sinceId?: string;
+                    /** Format: misskey:id */
+                    untilId?: string;
+                    sinceDate?: number;
+                    untilDate?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** Format: id */
+                        id: string;
+                        user: components['schemas']['UserLite'];
+                    }[];
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'notes___origin-engagement___renotes': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    noteId: string;
+                    /** @default 10 */
+                    limit?: number;
+                    /** Format: misskey:id */
+                    sinceId?: string;
+                    /** Format: misskey:id */
+                    untilId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** Format: id */
+                        id: string;
+                        /** @enum {string} */
+                        route: 'local' | 'federation' | 'misskey-api' | 'mastodon-api';
+                        isQuote: boolean;
+                        /** Format: id */
+                        noteId: string | null;
+                        uri: string | null;
+                        /** Format: date-time */
+                        renotedAt: string | null;
+                        /** Format: date-time */
+                        fetchedAt: string | null;
+                        username: string;
+                        host: string | null;
+                        user: components['schemas']['UserLite'] | null;
+                    }[];
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'notes___origin-engagement___show': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    noteId: string;
+                    /** @default false */
+                    syncLists?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** @enum {string} */
+                        state: 'disabled' | 'notApplicable' | 'ignored' | 'ok' | 'restricted' | 'gone' | 'unsupported' | 'notAllowed' | 'error';
+                        detail: string | null;
+                        /** @enum {string|null} */
+                        route: 'misskey-api' | 'mastodon-api' | null;
+                        /** Format: date-time */
+                        fetchedAt: string | null;
+                        reactionCount: number | null;
+                        renoteCount: number | null;
+                        reactions: {
+                            [key: string]: number;
+                        };
+                        reactionEmojis: {
+                            [key: string]: string;
+                        };
+                        list: {
+                            /** @enum {string} */
+                            status: 'none' | 'syncing' | 'done' | 'error';
+                            /** Format: date-time */
+                            syncedAt: string | null;
+                            reactionComplete: boolean;
+                            renoteComplete: boolean;
+                            unresolvedUserCount: number;
+                        };
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
