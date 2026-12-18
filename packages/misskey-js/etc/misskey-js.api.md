@@ -491,6 +491,9 @@ type AdminInviteListResponse = operations['admin___invite___list']['responses'][
 type AdminMetaResponse = operations['admin___meta']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
+type AdminOriginEngagementHealthResponse = operations['admin___origin-engagement___health']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
 type AdminOriginEngagementHostsRequest = operations['admin___origin-engagement___hosts']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
@@ -1954,6 +1957,7 @@ declare namespace entities {
         AdminInviteListRequest,
         AdminInviteListResponse,
         AdminMetaResponse,
+        AdminOriginEngagementHealthResponse,
         AdminOriginEngagementHostsRequest,
         AdminOriginEngagementHostsResponse,
         AdminOriginEngagementNotesRequest,

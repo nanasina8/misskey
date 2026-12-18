@@ -25,6 +25,7 @@ import { useTooltip } from '@/composables/use-tooltip.js';
 import { claimAchievement } from '@/utility/achievements.js';
 import { showMovedDialog } from '@/utility/show-moved-dialog.js';
 import { getAppearNote } from '@/utility/get-appear-note.js';
+import { reloadWhenOriginListsArrive } from '@/utility/note-origin-lists.js';
 import { prefer } from '@/preferences.js';
 import { getPluginHandlers } from '@/plugin.js';
 import { $i } from '@/i.js';
@@ -183,39 +184,65 @@ export function useNote(
 	if (!props.mock) {
 		if (els.renoteButton != null) {
 			useTooltip(els.renoteButton, async (showing) => {
-				const renotes = await misskeyApi('notes/renotes', {
+				// 他のサーバーの投稿では、発信元から取ってきたリノートも同じ一覧に混ぜて返る
+				const fetchUsers = async () => (await misskeyApi('notes/origin-engagement/renoters', {
 					noteId: appearNote.id,
 					limit: 11,
-				});
-				const users = renotes.map(x => x.user);
-				if (users.length < 1 || els.renoteButton!.value == null) return;
-				const { dispose } = os.popup(MkUsersTooltip, {
-					showing,
-					users,
-					count: appearNote.renoteCount,
-					anchorElement: els.renoteButton!.value,
-				}, {
-					closed: () => dispose(),
-				});
+				})).map(x => x.user);
+				const users = ref(await fetchUsers());
+				let shown = false;
+				const show = () => {
+					if (shown || users.value.length < 1 || els.renoteButton!.value == null) return;
+					shown = true;
+					const { dispose } = os.popup(MkUsersTooltip, {
+						showing,
+						users,
+						count: appearNote.renoteCount,
+						anchorElement: els.renoteButton!.value,
+					}, {
+						closed: () => dispose(),
+					});
+				};
+				show();
+
+				// 誰がリノートしたかを発信元からも取る。取れたら、吹き出しの中身を入れ替える（まだ出していなければ出す）。
+				// リノートが 1 つも見えていない投稿では頼まない（リノートしようとして乗せただけのことが多い。サーバーも同じ判断をする）
+				if (appearNote.renoteCount > 0) {
+					reloadWhenOriginListsArrive(appearNote, 'renotesHover', showing, async () => {
+						users.value = await fetchUsers();
+						if (showing.value) show();
+					});
+				}
 			});
 		}
 
 		if (appearNote.reactionAcceptance === 'likeOnly' && els.reactButton != null) {
 			useTooltip(els.reactButton, async (showing) => {
-				const reactions = await misskeyApi('notes/reactions', {
+				const fetchUsers = async () => (await misskeyApi('notes/reactions', {
 					noteId: appearNote.id,
 					limit: 10,
-				});
-				const users = reactions.map(x => x.user);
-				if (users.length < 1 || els.reactButton!.value == null) return;
-				const { dispose } = os.popup(MkReactionsViewerDetails, {
-					showing,
-					reaction: '❤️',
-					users,
-					count: $appearNote.reactionCount,
-					anchorElement: els.reactButton!.value,
-				}, {
-					closed: () => dispose(),
+				})).map(x => x.user);
+				const users = ref(await fetchUsers());
+				let shown = false;
+				const show = () => {
+					if (shown || users.value.length < 1 || els.reactButton!.value == null) return;
+					shown = true;
+					const { dispose } = os.popup(MkReactionsViewerDetails, {
+						showing,
+						reaction: '❤️',
+						users,
+						count: $appearNote.reactionCount,
+						anchorElement: els.reactButton!.value,
+					}, {
+						closed: () => dispose(),
+					});
+				};
+				show();
+
+				// 誰がいいねしたかを発信元からも取る。取れたら、吹き出しの中身を入れ替える（まだ出していなければ出す）
+				reloadWhenOriginListsArrive(appearNote, 'reactionsHover', showing, async () => {
+					users.value = await fetchUsers();
+					if (showing.value) show();
 				});
 			});
 		}

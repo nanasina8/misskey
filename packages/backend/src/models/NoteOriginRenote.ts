@@ -16,6 +16,8 @@ import type { NoteOriginEngagementRoute } from './NoteOriginEngagement.js';
 @Entity('note_origin_renote')
 @Index('IDX_note_origin_renote_noteId_remoteKey', ['noteId', 'remoteKey'], { unique: true })
 @Index('IDX_note_origin_renote_userId', ['userId'])
+// まだ登録できていない人の行を、投稿の新しい順に拾うための索引
+@Index('IDX_note_origin_renote_unresolved', ['noteId'], { where: '"userId" IS NULL' })
 export class MiNoteOriginRenote {
 	@PrimaryColumn(id())
 	public id: string;
@@ -48,6 +50,10 @@ export class MiNoteOriginRenote {
 	/** リノートそのものの URI（分かる場合）。連合で届いたものと突き合わせるのに使う。 */
 	@Column('varchar', { length: 512, nullable: true })
 	public remoteUri: string | null;
+
+	/** その人の ActivityPub の actor の URI（発信元が教えた場合）。後から登録するときに使う。 */
+	@Column('varchar', { length: 512, nullable: true })
+	public actorUri: string | null;
 
 	@Column('boolean', { default: false })
 	public isQuote: boolean;

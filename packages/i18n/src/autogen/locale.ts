@@ -17921,10 +17921,6 @@ export interface Locale extends ILocale {
         };
         "_originEngagement": {
             /**
-             * 発信元
-             */
-            "tab": string;
-            /**
              * 発信元サーバーが答えた数と一覧です。一般の人には、このサーバーに届いた分と合わせて普通の数・一覧として見えています（経路や未登録の印は見えません）。
              */
             "caution": string;
@@ -18080,7 +18076,7 @@ export interface Locale extends ILocale {
                  */
                 "sweep": string;
                 /**
-                 * 投稿から 1 時間・6 時間・24 時間たったところで、サーバーごとにまとめて数を取ります（30 分ごと）。切ると、投稿の詳細を開いたときだけ取ります。
+                 * 投稿から 1 時間・6 時間・24 時間たったところで、サーバーごとにまとめて数を取ります（30 分ごと）。続けて、誰が反応したかの一覧と、一覧に出てきた人の登録も進めます。切ると、投稿の詳細を開いたとき・リアクションやリノートにカーソルを乗せたときだけ取ります。
                  */
                 "sweepDescription": string;
                 /**
@@ -18088,9 +18084,355 @@ export interface Locale extends ILocale {
                  */
                 "rankingWeight": string;
                 /**
-                 * 発信元にだけある反応（1 投稿 100 件まで）を、はなみTLの人気の点数に足すときの重みです。みつけるには使いません。
+                 * 発信元にだけある反応（1 投稿 100 件まで）を、はなみTLの人気の点数に足すときの重みです。みつけるの人気の投稿には使いません（いま話題の中の投稿の並び順には、同じ点数が使われます）。
                  */
                 "rankingWeightDescription": string;
+                /**
+                 * 誰が反応したかの一覧を、裏で取る投稿
+                 */
+                "listThreshold": string;
+                /**
+                 * 発信元でのリアクションとリノートの合計がこの数以上の投稿は、誰が反応したかの一覧も定期取得で取ります。はなみTLの人気の候補に入った投稿は、数に関わらず取ります。投稿の詳細を開いたとき・リアクションやリノートにカーソルを乗せたときは、この設定に関わらず取ります。
+                 */
+                "listThresholdDescription": string;
+                "_listThresholds": {
+                    /**
+                     * 裏では取らない
+                     */
+                    "off": string;
+                    /**
+                     * {n} 件以上
+                     */
+                    "n": ParameterizedString<"n">;
+                    /**
+                     * {n} 件以上（標準）
+                     */
+                    "standard": ParameterizedString<"n">;
+                    /**
+                     * 1 件でもあれば取る
+                     */
+                    "any": string;
+                };
+                /**
+                 * 新しく登録する人数の上限（24 時間）
+                 */
+                "dailyNewUsers": string;
+                /**
+                 * 一覧に出てきた、このサーバーがまだ知らない人を、相手のサーバーから取ってきて登録します（一覧に出るのは登録できた人だけです）。1 人につき、相手のサーバーへの問い合わせと、アイコン・バナーの取得が発生します。多くの一覧に出てくる人から順に登録します。
+                 */
+                "dailyNewUsersDescription": string;
+                "_dailyNewUsers": {
+                    /**
+                     * 登録しない
+                     */
+                    "off": string;
+                    /**
+                     * {n} 人
+                     */
+                    "n": ParameterizedString<"n">;
+                    /**
+                     * {n} 人（標準）
+                     */
+                    "standard": ParameterizedString<"n">;
+                };
+                /**
+                 * 誰が反応したかの一覧を残す期間
+                 */
+                "listRetention": string;
+                /**
+                 * 投稿からこの日数を過ぎたら、発信元から取った一覧を消します（数は残ります）。消した後でも、投稿の詳細を開けば取り直します。
+                 */
+                "listRetentionDescription": string;
+                "_listRetention": {
+                    /**
+                     * 消さない
+                     */
+                    "forever": string;
+                    /**
+                     * {n} 日
+                     */
+                    "n": ParameterizedString<"n">;
+                    /**
+                     * {n} 日（標準）
+                     */
+                    "standard": ParameterizedString<"n">;
+                };
+                /**
+                 * いまの様子
+                 */
+                "health": string;
+                /**
+                 * この内容は API（admin/origin-engagement/health）でも取れます。
+                 */
+                "healthDescription": string;
+                /**
+                 * 問題は見つかっていません。
+                 */
+                "noIssues": string;
+                "_severity": {
+                    /**
+                     * 正常
+                     */
+                    "ok": string;
+                    /**
+                     * お知らせ
+                     */
+                    "info": string;
+                    /**
+                     * 注意
+                     */
+                    "warn": string;
+                    /**
+                     * 異常
+                     */
+                    "error": string;
+                };
+                "_issues": {
+                    /**
+                     * 機能を止めています。
+                     */
+                    "disabled": string;
+                    /**
+                     * 裏の定期取得を止めています。投稿の詳細を開いたとき・リアクションやリノートにカーソルを乗せたときだけ取得します。
+                     */
+                    "sweepDisabled": string;
+                    /**
+                     * 投稿を開いた・カーソルを乗せたときの取得を、直近 24 時間で {value} 回見送りました（回数の上限か、混雑のため）。その間は、発信元の分が増えません。
+                     */
+                    "onDemandDeclined": ParameterizedString<"value">;
+                    /**
+                     * 裏の定期取得が {threshold} 分以上動いていません（最後に動いてから {value} 分）。
+                     */
+                    "sweepNotRunning": ParameterizedString<"threshold" | "value">;
+                    /**
+                     * 裏の定期取得がまだ 1 度も動いていません。
+                     */
+                    "sweepNeverRan": string;
+                    /**
+                     * 定期取得が、上限・時間切れで取りきれない回が続いています（直近 6 時間の {value}）。
+                     */
+                    "sweepTruncated": ParameterizedString<"value">;
+                    /**
+                     * このサーバーに反応が届いている投稿のうち、発信元の数を取れているのは {value} です（目安 {threshold} 以上）。
+                     */
+                    "statsBehind": ParameterizedString<"value" | "threshold">;
+                    /**
+                     * 発信元への問い合わせの失敗が多くなっています（直近 24 時間の {value}）。
+                     */
+                    "requestFailures": ParameterizedString<"value">;
+                    /**
+                     * 誰が反応したかの一覧は、裏では取らない設定です。
+                     */
+                    "listSweepOff": string;
+                    /**
+                     * 誰が反応したかの一覧を、まだ取れていない投稿が多くなっています（対象の {value}）。
+                     */
+                    "listsWaiting": ParameterizedString<"value">;
+                    /**
+                     * 誰が反応したかの一覧の取得に、失敗している投稿が多くなっています（対象の {value}）。
+                     */
+                    "listErrors": ParameterizedString<"value">;
+                    /**
+                     * 人気の投稿で、表示している数のうち一覧に出せる人が {value} にとどまっています（目安 {threshold} 以上）。
+                     */
+                    "popularListedLow": ParameterizedString<"value" | "threshold">;
+                    /**
+                     * 一覧に出てきた知らない人を、登録しない設定です。
+                     */
+                    "registrationOff": string;
+                    /**
+                     * 知らない人の登録の失敗が多くなっています（直近 24 時間で、登録できたのは {value}）。
+                     */
+                    "registrationFailing": ParameterizedString<"value">;
+                    /**
+                     * 新しく登録する人数が、24 時間の上限に届いています。残りの人は、上限が空いてから登録します。
+                     */
+                    "registrationCapReached": string;
+                    /**
+                     * 登録を待つ人が {value} 人います。今の上限では 1 週間たっても登録しきれません。
+                     */
+                    "registrationBacklog": ParameterizedString<"value">;
+                };
+                /**
+                 * 発信元の数を取れている投稿
+                 */
+                "statsCoverage": string;
+                /**
+                 * {ratio}（{fetched} / {eligible} 件）
+                 */
+                "statsCoverageValue": ParameterizedString<"ratio" | "fetched" | "eligible">;
+                /**
+                 * 投稿から 2〜48 時間で、このサーバーに反応が届いている投稿
+                 */
+                "statsCoverageCaption": string;
+                /**
+                 * 誰が反応したかの一覧を取れている投稿
+                 */
+                "listCoverage": string;
+                /**
+                 * {ratio}（{done} / {targets} 件・待ち {waiting}・失敗 {error}）
+                 */
+                "listCoverageValue": ParameterizedString<"ratio" | "done" | "targets" | "waiting" | "error">;
+                /**
+                 * 投稿から 2 時間〜7 日で、裏で一覧を取る数以上の投稿
+                 */
+                "listCoverageCaption": string;
+                /**
+                 * 人気の投稿で、一覧に出せる人
+                 */
+                "popularListed": string;
+                /**
+                 * {ratio}（表示の数 {displayed} のうち {listed} 人・{checked} 件）
+                 */
+                "popularListedValue": ParameterizedString<"ratio" | "displayed" | "listed" | "checked">;
+                /**
+                 * はなみTLの人気の上位にいる、他のサーバーの投稿
+                 */
+                "popularListedCaption": string;
+                /**
+                 * まだ登録できていない人
+                 */
+                "pendingActors": string;
+                /**
+                 * {n} 人
+                 */
+                "pendingActorsValue": ParameterizedString<"n">;
+                /**
+                 * 直近 7 日の投稿の一覧に出てきた人
+                 */
+                "pendingActorsCaption": string;
+                /**
+                 * 24 時間の登録
+                 */
+                "registration24h": string;
+                /**
+                 * できた {registered}・できなかった {failed}（上限 {cap} 人のうち {attempts} 人を試した）
+                 */
+                "registration24hValue": ParameterizedString<"registered" | "failed" | "cap" | "attempts">;
+                /**
+                 * 後から結び付けた行（24 時間）
+                 */
+                "linked24h": string;
+                /**
+                 * 24 時間の発信元への問い合わせ
+                 */
+                "requests24h": string;
+                /**
+                 * {requests} 回（失敗 {failed}）
+                 */
+                "requests24hValue": ParameterizedString<"requests" | "failed">;
+                /**
+                 * 開いた・乗せたときの取得を見送った回数（24 時間）
+                 */
+                "declined24h": string;
+                /**
+                 * 一覧 {lists} 回・数 {stats} 回
+                 */
+                "declined24hValue": ParameterizedString<"lists" | "stats">;
+                /**
+                 * 1 時間あたりの回数の上限か、混雑のため。見送っても表示は壊れません
+                 */
+                "declined24hCaption": string;
+                /**
+                 * 対象なし
+                 */
+                "noData": string;
+                /**
+                 * 登録できなかった理由（24 時間）
+                 */
+                "failureReasons": string;
+                "_failureReasons": {
+                    /**
+                     * もう居ない
+                     */
+                    "gone": string;
+                    /**
+                     * 断られた
+                     */
+                    "refused": string;
+                    /**
+                     * 頼みすぎと言われた
+                     */
+                    "rateLimited": string;
+                    /**
+                     * 一時的な失敗
+                     */
+                    "temporary": string;
+                    /**
+                     * 中身がおかしい
+                     */
+                    "invalid": string;
+                    /**
+                     * 場所が分からない
+                     */
+                    "noLookup": string;
+                };
+                /**
+                 * 人の登録を休んでいるサーバー
+                 */
+                "pausedHosts": string;
+                "_pauseReasons": {
+                    /**
+                     * 断られた
+                     */
+                    "refused": string;
+                    /**
+                     * 頼みすぎと言われた
+                     */
+                    "rateLimited": string;
+                    /**
+                     * つながらない
+                     */
+                    "unreachable": string;
+                    /**
+                     * 登録できない答えが続いた
+                     */
+                    "failing": string;
+                };
+                /**
+                 * 登録の失敗が多いサーバー（24 時間）
+                 */
+                "failingHosts": string;
+                /**
+                 * {reason} {count} 回
+                 */
+                "failingHostValue": ParameterizedString<"reason" | "count">;
+                /**
+                 * 表示の数と、一覧に出せる人の差が大きい投稿
+                 */
+                "worstNotes": string;
+                /**
+                 * 表示 {displayed}・一覧 {listed} 人・未登録 {unlinked} 人
+                 */
+                "worstNoteValue": ParameterizedString<"displayed" | "listed" | "unlinked">;
+                /**
+                 * 一覧は未取得
+                 */
+                "listNotFetched": string;
+                /**
+                 * 誰が反応したかの一覧
+                 */
+                "runLists": string;
+                /**
+                 * 対象 {due} 件・取れた {synced}・失敗 {failed}（問い合わせ {requests} 回・{rows} 行）
+                 */
+                "runListsValue": ParameterizedString<"due" | "synced" | "failed" | "requests" | "rows">;
+                /**
+                 * 人の登録
+                 */
+                "runPeople": string;
+                /**
+                 * 試した {attempted}・できた {registered}・できなかった {failed}・後から結び付けた行 {linked}
+                 */
+                "runPeopleValue": ParameterizedString<"attempted" | "registered" | "failed" | "linked">;
+                /**
+                 * 期間を過ぎて消した一覧
+                 */
+                "runExpired": string;
+                /**
+                 * 一覧の取得が上限・時間切れに届いたため、最後の回は取りきれていません。残りは次の回に取ります。
+                 */
+                "listsTruncated": string;
                 /**
                  * 発信元の {n} 件を、このサーバーのリアクション 1 件として数えます
                  */
@@ -18126,7 +18468,7 @@ export interface Locale extends ILocale {
                  */
                 "disabled": string;
                 /**
-                 * 裏の定期取得を止めています。投稿の詳細を開いたときだけ取得します。
+                 * 裏の定期取得を止めています。投稿の詳細を開いたとき・リアクションやリノートにカーソルを乗せたときだけ取得します。
                  */
                 "sweepOff": string;
                 /**

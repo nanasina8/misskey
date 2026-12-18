@@ -55,6 +55,7 @@ const calls: Call[] = [
 	{ endpoint: 'emojis/usage', params: {} },
 	// 他のサーバーの投稿の反応。一般の人は普通の数・一覧として見る（このサーバーの投稿でも、一覧の SQL は最後まで通る）
 	{ endpoint: 'notes/origin-engagement/refresh', params: { noteId: NOTE_ID, syncLists: true } },
+	{ endpoint: 'notes/origin-engagement/refresh', params: { noteId: NOTE_ID, syncLists: true, trigger: 'reactionsHover' } },
 	{ endpoint: 'notes/origin-engagement/renoters', params: { noteId: NOTE_ID }, anonymous: true },
 	{ endpoint: 'notes/origin-engagement/renoters', params: { noteId: NOTE_ID, limit: 5, sinceId: NOTE_ID }, anonymous: true },
 	// 取得経路などの内訳と管理画面はモデレーターだけ
@@ -63,6 +64,7 @@ const calls: Call[] = [
 	{ endpoint: 'notes/origin-engagement/reactions', params: { noteId: NOTE_ID, reaction: '👍', limit: 5 }, adminOnly: true },
 	{ endpoint: 'notes/origin-engagement/renotes', params: { noteId: NOTE_ID }, adminOnly: true },
 	{ endpoint: 'admin/origin-engagement/status', params: {}, adminOnly: true },
+	{ endpoint: 'admin/origin-engagement/health', params: {}, adminOnly: true },
 	{ endpoint: 'admin/origin-engagement/hosts', params: {}, adminOnly: true },
 	{ endpoint: 'admin/origin-engagement/hosts', params: { host: 'example', limit: 5, offset: 5 }, adminOnly: true },
 	{ endpoint: 'admin/origin-engagement/notes', params: { host: 'origin.example' }, adminOnly: true },

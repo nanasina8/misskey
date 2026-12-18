@@ -8,7 +8,8 @@ import { bindThis } from '@/decorators.js';
 import { NoteOriginEngagementService } from '@/core/NoteOriginEngagementService.js';
 
 /**
- * 他のサーバーの投稿の反応の数を、発信元から裏で定期的に取る（投稿から 1 時間・6 時間・24 時間）。
+ * 他のサーバーの投稿の反応を、発信元から裏で定期的に取る
+ * （投稿から 1 時間・6 時間・24 時間の数、誰が反応したかの一覧、一覧に出てきた人の登録）。
  */
 @Injectable()
 export class NoteOriginEngagementSweepProcessorService {
@@ -19,6 +20,7 @@ export class NoteOriginEngagementSweepProcessorService {
 
 	@bindThis
 	public async process(): Promise<void> {
-		await this.noteOriginEngagementService.sweep();
+		// 終わるのを待たない。20 分ほどかかることがあり、待つと、同じ順番待ちに並ぶほかの定期ジョブを止めてしまう
+		this.noteOriginEngagementService.startSweep();
 	}
 }

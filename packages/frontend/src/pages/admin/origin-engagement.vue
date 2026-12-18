@@ -10,6 +10,111 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkInfo>{{ i18n.ts._hana._originEngagement._admin.description }}</MkInfo>
 
 			<MkFolder :defaultOpen="true">
+				<template #icon><i class="ti ti-activity"></i></template>
+				<template #label>{{ i18n.ts._hana._originEngagement._admin.health }}</template>
+				<template v-if="health != null" #suffix>{{ i18n.ts._hana._originEngagement._admin._severity[health.severity] }}</template>
+
+				<MkLoading v-if="health == null && !healthFailed"/>
+				<MkError v-else-if="health == null" @retry="loadHealth"/>
+				<div v-else class="_gaps_s">
+					<MkInfo v-if="health.issues.length === 0">{{ i18n.ts._hana._originEngagement._admin.noIssues }}</MkInfo>
+					<MkInfo v-for="issue in health.issues" :key="issue.code" :warn="issue.severity !== 'info'">
+						<b v-if="issue.severity !== 'info'">{{ i18n.ts._hana._originEngagement._admin._severity[issue.severity] }}: </b>{{ issueText(issue) }}
+					</MkInfo>
+
+					<div :class="$style.keyValues">
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.statsCoverage }}</template>
+							<template #value>
+								<div v-if="health.stats.coverage != null">{{ i18n.tsx._hana._originEngagement._admin.statsCoverageValue({ ratio: percent(health.stats.coverage), fetched: number(health.stats.fetched), eligible: number(health.stats.eligible) }) }}</div>
+								<div v-else>{{ i18n.ts._hana._originEngagement._admin.noData }}</div>
+								<div :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin.statsCoverageCaption }}</div>
+							</template>
+						</MkKeyValue>
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.listCoverage }}</template>
+							<template #value>
+								<div v-if="health.lists.targets > 0">{{ i18n.tsx._hana._originEngagement._admin.listCoverageValue({ ratio: percent(health.lists.done / health.lists.targets), done: number(health.lists.done), targets: number(health.lists.targets), waiting: number(health.lists.waiting), error: number(health.lists.error) }) }}</div>
+								<div v-else>{{ i18n.ts._hana._originEngagement._admin.noData }}</div>
+								<div :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin.listCoverageCaption }}</div>
+							</template>
+						</MkKeyValue>
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.popularListed }}</template>
+							<template #value>
+								<div v-if="health.popular.ratio != null">{{ i18n.tsx._hana._originEngagement._admin.popularListedValue({ ratio: percent(health.popular.ratio), displayed: number(health.popular.displayedReactions), listed: number(health.popular.listedUsers), checked: number(health.popular.checked) }) }}</div>
+								<div v-else>{{ i18n.ts._hana._originEngagement._admin.noData }}</div>
+								<div :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin.popularListedCaption }}</div>
+							</template>
+						</MkKeyValue>
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.pendingActors }}</template>
+							<template #value>
+								<div>{{ i18n.tsx._hana._originEngagement._admin.pendingActorsValue({ n: number(health.people.pendingActors) }) }}</div>
+								<div :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin.pendingActorsCaption }}</div>
+							</template>
+						</MkKeyValue>
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.registration24h }}</template>
+							<template #value>{{ i18n.tsx._hana._originEngagement._admin.registration24hValue({ registered: number(health.people.registered24h), failed: number(health.people.failed24h), cap: number(health.people.dailyCap), attempts: number(health.people.attempts24h) }) }}</template>
+						</MkKeyValue>
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.linked24h }}</template>
+							<template #value>{{ number(health.people.linkedRows24h) }}</template>
+						</MkKeyValue>
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.requests24h }}</template>
+							<template #value>{{ i18n.tsx._hana._originEngagement._admin.requests24hValue({ requests: number(health.sweep.requests24h), failed: number(health.sweep.failedRequests24h) }) }}</template>
+						</MkKeyValue>
+						<MkKeyValue>
+							<template #key>{{ i18n.ts._hana._originEngagement._admin.declined24h }}</template>
+							<template #value>
+								<div>{{ i18n.tsx._hana._originEngagement._admin.declined24hValue({ lists: number(health.onDemand.listDeclinedBudget24h + health.onDemand.listDeclinedBusy24h), stats: number(health.onDemand.statsDeclinedBudget24h) }) }}</div>
+								<div :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin.declined24hCaption }}</div>
+							</template>
+						</MkKeyValue>
+					</div>
+
+					<div v-if="failureReasons.length > 0">
+						<div :class="$style.subHead">{{ i18n.ts._hana._originEngagement._admin.failureReasons }}</div>
+						<div :class="$style.numbers">
+							<span v-for="item in failureReasons" :key="item.reason">{{ i18n.ts._hana._originEngagement._admin._failureReasons[item.reason] }}: {{ number(item.count) }}</span>
+						</div>
+					</div>
+
+					<div v-if="health.people.pausedHosts.length > 0">
+						<div :class="$style.subHead">{{ i18n.ts._hana._originEngagement._admin.pausedHosts }}</div>
+						<div v-for="paused in health.people.pausedHosts" :key="paused.host" :class="$style.skippedRow">
+							<MkA :to="`/instance-info/${paused.host}`" class="_link">{{ paused.host }}</MkA>
+							<span :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin._pauseReasons[paused.reason] }}</span>
+							<I18n :src="i18n.ts._hana._originEngagement._admin.until" tag="span" :class="$style.sub">
+								<template #time><MkTime :time="paused.until"/></template>
+							</I18n>
+						</div>
+					</div>
+
+					<div v-if="health.people.failingHosts.length > 0">
+						<div :class="$style.subHead">{{ i18n.ts._hana._originEngagement._admin.failingHosts }}</div>
+						<div v-for="failing in health.people.failingHosts" :key="`${failing.host}:${failing.reason}`" :class="$style.skippedRow">
+							<MkA :to="`/instance-info/${failing.host}`" class="_link">{{ failing.host }}</MkA>
+							<span :class="$style.sub">{{ i18n.tsx._hana._originEngagement._admin.failingHostValue({ reason: failureReasonLabel(failing.reason), count: number(failing.count) }) }}</span>
+						</div>
+					</div>
+
+					<div v-if="health.popular.worst.length > 0">
+						<div :class="$style.subHead">{{ i18n.ts._hana._originEngagement._admin.worstNotes }}</div>
+						<div v-for="worst in health.popular.worst" :key="worst.noteId" :class="$style.skippedRow">
+							<MkA :to="`/notes/${worst.noteId}`" class="_link">{{ worst.host }}</MkA>
+							<span :class="$style.sub">{{ i18n.tsx._hana._originEngagement._admin.worstNoteValue({ displayed: number(worst.displayed), listed: number(worst.listed), unlinked: number(worst.unlinked) }) }}</span>
+							<span v-if="worst.listStatus == null || worst.listStatus === 'none'" :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin.listNotFetched }}</span>
+						</div>
+					</div>
+
+					<div :class="$style.sub">{{ i18n.ts._hana._originEngagement._admin.healthDescription }}</div>
+				</div>
+			</MkFolder>
+
+			<MkFolder :defaultOpen="true">
 				<template #icon><i class="ti ti-settings"></i></template>
 				<template #label>{{ i18n.ts.settings }}</template>
 				<template v-if="settingsForm.modified.value" #footer>
@@ -30,6 +135,18 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<template #label>{{ i18n.ts._hana._originEngagement._admin.rankingWeight }}<span v-if="settingsForm.modifiedStates.noteOriginEngagementRankingWeight" class="_modified">{{ i18n.ts.modified }}</span></template>
 						<template #caption>{{ i18n.ts._hana._originEngagement._admin.rankingWeightDescription }}</template>
 					</MkRadios>
+					<MkSelect v-model="settingsForm.state.noteOriginEngagementListThreshold" :items="listThresholdItems" :disabled="settingsDisabled || !settingsForm.state.enableNoteOriginEngagementSweep">
+						<template #label>{{ i18n.ts._hana._originEngagement._admin.listThreshold }}<span v-if="settingsForm.modifiedStates.noteOriginEngagementListThreshold" class="_modified">{{ i18n.ts.modified }}</span></template>
+						<template #caption>{{ i18n.ts._hana._originEngagement._admin.listThresholdDescription }}</template>
+					</MkSelect>
+					<MkSelect v-model="settingsForm.state.noteOriginEngagementDailyNewUsers" :items="dailyNewUsersItems" :disabled="settingsDisabled">
+						<template #label>{{ i18n.ts._hana._originEngagement._admin.dailyNewUsers }}<span v-if="settingsForm.modifiedStates.noteOriginEngagementDailyNewUsers" class="_modified">{{ i18n.ts.modified }}</span></template>
+						<template #caption>{{ i18n.ts._hana._originEngagement._admin.dailyNewUsersDescription }}</template>
+					</MkSelect>
+					<MkSelect v-model="settingsForm.state.noteOriginEngagementListRetentionDays" :items="listRetentionItems" :disabled="settingsDisabled">
+						<template #label>{{ i18n.ts._hana._originEngagement._admin.listRetention }}<span v-if="settingsForm.modifiedStates.noteOriginEngagementListRetentionDays" class="_modified">{{ i18n.ts.modified }}</span></template>
+						<template #caption>{{ i18n.ts._hana._originEngagement._admin.listRetentionDescription }}</template>
+					</MkSelect>
 				</div>
 			</MkFolder>
 
@@ -44,6 +161,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkInfo v-if="!status.enabled" warn>{{ i18n.ts._hana._originEngagement._admin.disabled }}</MkInfo>
 					<MkInfo v-else-if="!status.sweepEnabled">{{ i18n.ts._hana._originEngagement._admin.sweepOff }}</MkInfo>
 					<MkInfo v-if="lastRun?.truncated" warn>{{ i18n.ts._hana._originEngagement._admin.truncated }}</MkInfo>
+					<MkInfo v-if="lastRun?.listsTruncated" warn>{{ i18n.ts._hana._originEngagement._admin.listsTruncated }}</MkInfo>
 
 					<div :class="$style.keyValues">
 						<MkKeyValue>
@@ -69,6 +187,18 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<MkKeyValue>
 								<template #key>{{ i18n.ts._hana._originEngagement._admin.runCredited }}</template>
 								<template #value>{{ number(lastRun.credited) }}</template>
+							</MkKeyValue>
+							<MkKeyValue>
+								<template #key>{{ i18n.ts._hana._originEngagement._admin.runLists }}</template>
+								<template #value>{{ i18n.tsx._hana._originEngagement._admin.runListsValue({ due: number(lastRun.listsDue), synced: number(lastRun.listsSynced), failed: number(lastRun.listsFailed), requests: number(lastRun.listRequests), rows: number(lastRun.listRows) }) }}</template>
+							</MkKeyValue>
+							<MkKeyValue>
+								<template #key>{{ i18n.ts._hana._originEngagement._admin.runPeople }}</template>
+								<template #value>{{ i18n.tsx._hana._originEngagement._admin.runPeopleValue({ attempted: number(lastRun.peopleAttempted), registered: number(lastRun.peopleRegistered), failed: number(lastRun.peopleFailed), linked: number(lastRun.peopleLinked) }) }}</template>
+							</MkKeyValue>
+							<MkKeyValue v-if="lastRun.expiredLists > 0">
+								<template #key>{{ i18n.ts._hana._originEngagement._admin.runExpired }}</template>
+								<template #value>{{ number(lastRun.expiredLists) }}</template>
 							</MkKeyValue>
 						</template>
 						<MkKeyValue>
@@ -186,6 +316,7 @@ import MkInfo from '@/components/MkInfo.vue';
 import MkInput from '@/components/MkInput.vue';
 import MkKeyValue from '@/components/MkKeyValue.vue';
 import MkRadios from '@/components/MkRadios.vue';
+import MkSelect from '@/components/MkSelect.vue';
 import MkSwitch from '@/components/MkSwitch.vue';
 import MkTab from '@/components/MkTab.vue';
 import * as os from '@/os.js';
@@ -198,6 +329,9 @@ import { definePage } from '@/page.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 
 type Status = Misskey.Endpoints['admin/origin-engagement/status']['res'];
+type Health = Misskey.Endpoints['admin/origin-engagement/health']['res'];
+type HealthIssue = Health['issues'][number];
+type FailureReason = keyof Health['people']['failures24h'];
 type HostRow = Misskey.Endpoints['admin/origin-engagement/hosts']['res'][number];
 type NoteRow = Misskey.Endpoints['admin/origin-engagement/notes']['res'][number];
 
@@ -209,18 +343,92 @@ const initialStatus = await misskeyApi('admin/origin-engagement/status');
 
 //#region 設定
 
-const settingsForm = useForm({
-	enableNoteOriginEngagement: initialStatus.enabled,
-	enableNoteOriginEngagementSweep: initialStatus.sweepEnabled,
-	noteOriginEngagementRankingWeight: initialStatus.rankingWeight,
-}, async (state) => {
-	await os.apiWithDialog('admin/update-meta', {
-		enableNoteOriginEngagement: state.enableNoteOriginEngagement,
-		enableNoteOriginEngagementSweep: state.enableNoteOriginEngagementSweep,
-		noteOriginEngagementRankingWeight: state.noteOriginEngagementRankingWeight,
-	});
+type Settings = {
+	enableNoteOriginEngagement: boolean;
+	enableNoteOriginEngagementSweep: boolean;
+	noteOriginEngagementRankingWeight: number;
+	noteOriginEngagementListThreshold: number;
+	noteOriginEngagementDailyNewUsers: number;
+	noteOriginEngagementListRetentionDays: number;
+};
+
+function settingsOf(source: Status): Settings {
+	return {
+		enableNoteOriginEngagement: source.enabled,
+		enableNoteOriginEngagementSweep: source.sweepEnabled,
+		noteOriginEngagementRankingWeight: source.rankingWeight,
+		noteOriginEngagementListThreshold: source.listThreshold,
+		noteOriginEngagementDailyNewUsers: source.dailyNewUsers,
+		noteOriginEngagementListRetentionDays: source.listRetentionDays,
+	};
+}
+
+const settingsForm = useForm(settingsOf(initialStatus), async (state) => {
+	// 変えた項目だけを送る（このページを開いている間に、ほかの所で変えられた項目を、古い値で上書きしない）
+	const saved: Settings = settingsForm.savedState;
+	const changed: Partial<Settings> = {};
+	for (const key of Object.keys(state) as (keyof Settings)[]) {
+		if (state[key] !== saved[key]) Object.assign(changed, { [key]: state[key] });
+	}
+	await os.apiWithDialog('admin/update-meta', changed);
 	fetchInstance(true);
 	loadStatus();
+	loadHealth();
+});
+
+/**
+ * 読み直した設定を、フォームに映す。
+ * 変えている途中の項目は入力を残し、比べる元の値だけを合わせる（「変更あり」の印と、保存で送る項目が正しくなる）。
+ */
+function applySettings(source: Status): void {
+	const state: Settings = settingsForm.state;
+	const saved: Settings = settingsForm.savedState;
+	const latest = settingsOf(source);
+	for (const key of Object.keys(latest) as (keyof Settings)[]) {
+		const editing = state[key] !== saved[key];
+		Object.assign(saved, { [key]: latest[key] });
+		if (!editing) Object.assign(state, { [key]: latest[key] });
+	}
+}
+
+const settingsDisabled = computed(() => !iAmAdmin || !settingsForm.state.enableNoteOriginEngagement);
+
+// 決まった値から選ぶ。API で別の値にしてあれば、それも選択肢に出す
+function withSaved(items: { value: number; label: string }[], saved: number, label: (value: number) => string): { value: number; label: string }[] {
+	return items.some(item => item.value === saved) ? items : [...items, { value: saved, label: label(saved) }];
+}
+
+const listThresholdItems = computed(() => {
+	const t = i18n.tsx._hana._originEngagement._admin._listThresholds;
+	return withSaved([
+		{ value: 0, label: i18n.ts._hana._originEngagement._admin._listThresholds.off },
+		{ value: 30, label: t.n({ n: 30 }) },
+		{ value: 20, label: t.n({ n: 20 }) },
+		{ value: 10, label: t.standard({ n: 10 }) },
+		{ value: 5, label: t.n({ n: 5 }) },
+		{ value: 1, label: i18n.ts._hana._originEngagement._admin._listThresholds.any },
+	], status.value?.listThreshold ?? initialStatus.listThreshold, value => t.n({ n: number(value) }));
+});
+
+const dailyNewUsersItems = computed(() => {
+	const t = i18n.tsx._hana._originEngagement._admin._dailyNewUsers;
+	return withSaved([
+		{ value: 0, label: i18n.ts._hana._originEngagement._admin._dailyNewUsers.off },
+		{ value: 300, label: t.n({ n: number(300) }) },
+		{ value: 1000, label: t.standard({ n: number(1000) }) },
+		{ value: 3000, label: t.n({ n: number(3000) }) },
+		{ value: 10000, label: t.n({ n: number(10000) }) },
+	], status.value?.dailyNewUsers ?? initialStatus.dailyNewUsers, value => t.n({ n: number(value) }));
+});
+
+const listRetentionItems = computed(() => {
+	const t = i18n.tsx._hana._originEngagement._admin._listRetention;
+	return withSaved([
+		{ value: 30, label: t.standard({ n: 30 }) },
+		{ value: 90, label: t.n({ n: 90 }) },
+		{ value: 365, label: t.n({ n: 365 }) },
+		{ value: 0, label: i18n.ts._hana._originEngagement._admin._listRetention.forever },
+	], status.value?.listRetentionDays ?? initialStatus.listRetentionDays, value => t.n({ n: number(value) }));
 });
 
 // 重みは決まった 4 つから選ぶ。API で別の値にしてあれば、それも選択肢に出す
@@ -241,6 +449,60 @@ const weightOptions = computed(() => {
 
 //#endregion
 
+//#region いまの様子
+
+const health = ref<Health | null>(null);
+const healthFailed = ref(false);
+
+async function loadHealth(): Promise<void> {
+	healthFailed.value = false;
+	try {
+		health.value = await misskeyApi('admin/origin-engagement/health');
+	} catch {
+		healthFailed.value = true;
+	}
+}
+
+function percent(ratio: number): string {
+	return `${Math.round(ratio * 100)}%`;
+}
+
+/** 見つかった問題を、値を入れた文にする（割合の問題は % に直す） */
+function issueText(issue: HealthIssue): string {
+	const t = i18n.tsx._hana._originEngagement._admin._issues;
+	const ts = i18n.ts._hana._originEngagement._admin._issues;
+	const value = issue.value ?? 0;
+	const threshold = issue.threshold ?? 0;
+	switch (issue.code) {
+		case 'sweepNotRunning': return issue.value == null ? ts.sweepNeverRan : t.sweepNotRunning({ value: number(value), threshold: number(threshold) });
+		case 'sweepTruncated': return t.sweepTruncated({ value: percent(value) });
+		case 'statsBehind': return t.statsBehind({ value: percent(value), threshold: percent(threshold) });
+		case 'requestFailures': return t.requestFailures({ value: percent(value) });
+		case 'listsWaiting': return t.listsWaiting({ value: percent(value) });
+		case 'listErrors': return t.listErrors({ value: percent(value) });
+		case 'popularListedLow': return t.popularListedLow({ value: percent(value), threshold: percent(threshold) });
+		case 'onDemandDeclined': return t.onDemandDeclined({ value: number(value) });
+		case 'registrationFailing': return t.registrationFailing({ value: percent(value) });
+		case 'registrationBacklog': return t.registrationBacklog({ value: number(value) });
+		default: return ts[issue.code];
+	}
+}
+
+const failureReasons = computed(() => {
+	const failures = health.value?.people.failures24h;
+	if (failures == null) return [];
+	return (Object.keys(failures) as FailureReason[])
+		.map(reason => ({ reason, count: failures[reason] }))
+		.filter(item => item.count > 0);
+});
+
+function failureReasonLabel(reason: string): string {
+	const labels: Record<string, string> = i18n.ts._hana._originEngagement._admin._failureReasons;
+	return labels[reason] ?? reason;
+}
+
+//#endregion
+
 //#region 定期取得の様子
 
 const status = ref<Status | null>(initialStatus);
@@ -251,6 +513,7 @@ async function loadStatus(): Promise<void> {
 	try {
 		const res = await misskeyApi('admin/origin-engagement/status');
 		status.value = res;
+		applySettings(res);
 		ignoredHosts.value = [...res.ignoredHosts];
 	} catch {
 		statusFailed.value = true;
@@ -425,12 +688,14 @@ function externalUrl(item: NoteRow): string | null {
 //#endregion
 
 loadHosts(true);
+loadHealth();
 
 const headerActions = computed(() => [{
 	icon: 'ti ti-refresh',
 	text: i18n.ts.reload,
 	handler: () => {
 		loadStatus();
+		loadHealth();
 		loadHosts(true);
 		if (openHost.value != null) loadNotes(true);
 	},

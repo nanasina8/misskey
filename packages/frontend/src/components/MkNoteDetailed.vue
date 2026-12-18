@@ -190,11 +190,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</button>
 			</footer>
 		</article>
-		<div :class="[$style.tabs, { [$style.tabsWithOrigin]: canShowOrigin }]">
+		<div :class="$style.tabs">
 			<button class="_button" :class="[$style.tab, { [$style.tabActive]: tab === 'replies' }]" @click="tab = 'replies'"><i class="ti ti-arrow-back-up"></i> {{ i18n.ts.replies }}</button>
 			<button class="_button" :class="[$style.tab, { [$style.tabActive]: tab === 'renotes' }]" @click="tab = 'renotes'"><i class="ti ti-repeat"></i> {{ i18n.ts.renotes }}</button>
 			<button class="_button" :class="[$style.tab, { [$style.tabActive]: tab === 'reactions' }]" @click="tab = 'reactions'"><i class="ti ti-icons"></i> {{ i18n.ts.reactions }}</button>
-			<button v-if="canShowOrigin" class="_button" :class="[$style.tab, { [$style.tabActive]: tab === 'origin' }]" @click="tab = 'origin'"><i class="ti ti-world"></i> {{ i18n.ts._hana._originEngagement.tab }}</button>
 		</div>
 		<div>
 			<div v-if="tab === 'replies'">
@@ -217,7 +216,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div v-else-if="tab === 'reactions'" :class="$style.tab_reactions">
 				<div :class="$style.reactionTabs">
 					<button v-for="group in reactionGroups" :key="group.reaction" :class="[$style.reactionTab, { [$style.reactionTabActive]: reactionTabType === group.reaction }]" class="_button" @click="reactionTabType = group.reaction">
-						<MkReactionIcon :reaction="group.reaction"/>
+						<MkReactionIcon :reaction="group.reaction" :emojiUrl="$appearNote.reactionEmojis[getEmojiNameFromReaction(group.reaction)]"/>
 						<span style="margin-left: 4px;">{{ group.count }}</span>
 					</button>
 				</div>
@@ -230,9 +229,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 						</div>
 					</template>
 				</MkPagination>
-			</div>
-			<div v-else-if="tab === 'origin' && canShowOrigin" :class="$style.tab_origin">
-				<MkNoteOriginEngagement :noteId="appearNote.id"/>
 			</div>
 		</div>
 	</template>
@@ -263,9 +259,11 @@ import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
 import { userPage } from '@@/js/user.js';
 import { notePage } from '@@/js/note.js';
+import { getEmojiNameFromReaction } from '@@/js/emoji-name.js';
 import { isEnabledUrlPreview } from '@/utility/url-preview.js';
 import { Paginator } from '@/utility/paginator.js';
 import { canFoldMutedReaction } from '@/utility/reaction-local-emoji.js';
+import { canFetchOriginEngagement } from '@/utility/note-origin-lists.js';
 import { fetchReactionGroup, groupReactions } from '@/utility/HanaReactionGroups.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { deepEqual } from '@/utility/deep-equal.js';
@@ -286,8 +284,7 @@ import MkUserCardMini from '@/components/MkUserCardMini.vue';
 import MkPagination from '@/components/MkPagination.vue';
 import MkReactionIcon from '@/components/MkReactionIcon.vue';
 import MkButton from '@/components/MkButton.vue';
-import MkNoteOriginEngagement from '@/components/MkNoteOriginEngagement.vue';
-import { $i, iAmModerator } from '@/i.js';
+import { $i } from '@/i.js';
 
 const props = withDefaults(defineProps<{
 	note: Misskey.entities.Note;
@@ -358,16 +355,19 @@ onDeactivated(unsubscribeFromNoteCapture);
 provide(DI.mfmEmojiReactCallback, reactViaMfmEmoji);
 
 // MkNoteDetailed固有
-const tab = ref<'replies' | 'renotes' | 'reactions' | 'origin'>(props.initialTab);
+const tab = ref(props.initialTab);
 const reactionTabType = ref<string | null>(null);
 const reactionGroups = computed(() => groupReactions($appearNote.reactions, reaction => canFoldMutedReaction(reaction, $appearNote.reactionLocalEmojis ?? {})));
 watch(reactionGroups, groups => {
 	if (!groups.some(group => group.reaction === reactionTabType.value)) reactionTabType.value = null;
 });
 
+// リアクション・リノートの一覧を 1 回に読む数
+const ORIGIN_LIST_PAGE_SIZE = 10;
+
 // 他のサーバーの投稿では、発信元から取ってきたリノートも同じ一覧に混ぜて返る
 const renotesPaginator = markRaw(new Paginator('notes/origin-engagement/renoters', {
-	limit: 10,
+	limit: ORIGIN_LIST_PAGE_SIZE,
 	params: {
 		noteId: appearNote.id,
 	},
@@ -377,7 +377,7 @@ const renotesPaginator = markRaw(new Paginator('notes/origin-engagement/renoters
 const reactionTabSourcesKey = computed(() => JSON.stringify(reactionGroups.value.find(group => group.reaction === reactionTabType.value)?.sources ?? null));
 
 const reactionsPaginator = markRaw(new Paginator('notes/reactions', {
-	limit: 10,
+	limit: ORIGIN_LIST_PAGE_SIZE,
 	request: params => params.types ? fetchReactionGroup(params) : Promise.resolve([]),
 	computedParams: computed(() => ({
 		noteId: appearNote.id,
@@ -385,16 +385,23 @@ const reactionsPaginator = markRaw(new Paginator('notes/reactions', {
 	})),
 }));
 
-// 他のサーバーの投稿は、発信元サーバーのリアクション・リノートも取ってきて、普通の数・一覧として見せる。
-// どこから取ったかなどの内訳は、モデレーターにだけ「発信元」タブで見せる
-const canFetchOrigin = $i != null && appearNote.user.host != null && appearNote.uri != null && !appearNote.localOnly && (appearNote.visibility === 'public' || appearNote.visibility === 'home');
-const canShowOrigin = canFetchOrigin && iAmModerator;
+// 他のサーバーの投稿は、発信元サーバーのリアクション・リノートも取ってきて、普通の数・一覧として見せる
+const canFetchOrigin = canFetchOriginEngagement(appearNote);
 const renoteCount = ref(appearNote.renoteCount);
 
-// 一覧を取り終えるまで様子を見る間隔（発信元への取得は最長 4 分ほどで終わる）
+// 取り終えるまで様子を見る間隔。一覧の取得は長くても 4 分ほど、続けて行う知らない人の登録は 3 分ほどで終わる
 const ORIGIN_POLL_DELAYS = [2000, 3000, 4000, 5000];
-const ORIGIN_MAX_POLLS = 60;
+// 知らない人を登録している間は、ゆっくり見る
+const ORIGIN_RESOLVING_POLL_DELAY = 6000;
+const ORIGIN_MAX_POLLS = 90;
 let originSyncing = false;
+let originResolving = false;
+// 一覧を取り終えた直後は、登録が始まったかをもう一度だけ確かめる（取り終えてから始まるまでに、わずかな間がある）
+let originConfirmPolls = 0;
+// そのときは「一覧も」と頼み直す。ほかの取得（吹き出しでの取得など）が進んでいる間に開くと、
+// サーバーはこちらの依頼では何も始めないので、もう片方の一覧の取得と、知らない人の登録が始まっていないことがある
+// （取ったばかりの一覧はサーバーが頼まないので、余分な通信は出ない）
+let originRecheckLists = false;
 let originListsRequested = false;
 let originPolls = 0;
 let originPollTimer: number | null = null;
@@ -427,24 +434,46 @@ async function refreshOrigin(syncLists: boolean): Promise<void> {
 	$appearNote.reactionCount = res.reactionCount;
 	renoteCount.value = res.renoteCount;
 
-	// 一覧を取り終えたら、開いている一覧を読み直す
-	const wasSyncing = originSyncing;
+	// 一覧を取り終えたら、開いている一覧を読み直す（このサーバーが知っている人は、この時点で出る）。
+	// 知らない人の登録が終わったら、もう一度読み直す（登録できた人が増えている）
+	const syncFinished = originSyncing && !res.syncing;
+	const resolveFinished = originResolving && !res.resolving;
 	originSyncing = res.syncing;
-	if (wasSyncing && !res.syncing) {
-		if (tab.value === 'renotes') renotesPaginator.reload();
-		if (tab.value === 'reactions') reactionsPaginator.reload();
+	originResolving = res.resolving;
+	if (syncFinished) {
+		originRecheckLists = true;
+		if (!res.resolving) originConfirmPolls = 1;
+	}
+	if (syncFinished || resolveFinished) {
+		// 知らない人の登録が終わったときの読み直しは、先頭のページを見ているときだけ
+		// （登録は開いてから数分かかることがある。「もっと見る」でめくった後に読み直すと、読んでいる所が先頭に戻る）
+		const reloadable = (shown: number) => syncFinished || shown <= ORIGIN_LIST_PAGE_SIZE;
+		if (tab.value === 'renotes' && reloadable(renotesPaginator.items.value.length)) renotesPaginator.reload();
+		if (tab.value === 'reactions' && reloadable(reactionsPaginator.items.value.length)) reactionsPaginator.reload();
 	}
 	scheduleOriginPoll();
 }
 
 function scheduleOriginPoll(): void {
 	stopOriginPolling();
-	if (originDisposed || !originActive || !originSyncing || originPolls >= ORIGIN_MAX_POLLS) return;
-	const delay = ORIGIN_POLL_DELAYS[Math.min(originPolls, ORIGIN_POLL_DELAYS.length - 1)];
+	if (originDisposed || !originActive || originPolls >= ORIGIN_MAX_POLLS) return;
+	let delay: number;
+	if (originSyncing) {
+		delay = ORIGIN_POLL_DELAYS[Math.min(originPolls, ORIGIN_POLL_DELAYS.length - 1)];
+	} else if (originResolving) {
+		delay = ORIGIN_RESOLVING_POLL_DELAY;
+	} else if (originConfirmPolls > 0) {
+		originConfirmPolls--;
+		delay = ORIGIN_POLL_DELAYS[0];
+	} else {
+		return;
+	}
 	originPolls++;
 	originPollTimer = window.setTimeout(() => {
 		originPollTimer = null;
-		refreshOrigin(false);
+		const withLists = originRecheckLists;
+		originRecheckLists = false;
+		refreshOrigin(withLists);
 	}, delay);
 }
 
@@ -453,13 +482,20 @@ function stopOriginPolling(): void {
 	originPollTimer = null;
 }
 
-if (canFetchOrigin) {
-	// 開いたときに数を取り直す。リノート・リアクションの一覧を開いたら、誰がしたかも取る
-	originListsRequested = tab.value === 'renotes' || tab.value === 'reactions';
-	refreshOrigin(originListsRequested);
+function startOriginRefresh(): void {
+	// 開いたときに数を取り直し、誰がリアクション・リノートしたかの一覧も取る
+	// （発信元へ本当に頼むかはサーバーが決める。取ったばかりなら頼まない）
+	originPolls = 0;
+	originConfirmPolls = 0;
+	originRecheckLists = false;
+	originListsRequested = true;
+	refreshOrigin(true);
 }
 
+if (canFetchOrigin) startOriginRefresh();
+
 watch(tab, value => {
+	// 開いたときに一覧の取得を頼めていなければ（通信の失敗など）、一覧のタブを開いたときに頼み直す
 	if (!canFetchOrigin || originListsRequested || (value !== 'renotes' && value !== 'reactions')) return;
 	originListsRequested = true;
 	refreshOrigin(true);
@@ -479,16 +515,13 @@ onMounted(() => {
 	}
 });
 onActivated(() => {
-	// 最初の表示のときに呼ばれることもある（そのときは何もしない）。離れていたページに戻ってきたとき（同じ投稿を開き直したとき）は、改めて取り直しを頼む。
-	// 発信元へ本当に頼むかはサーバーが決める（前に取ってから 10 分たっていれば頼む）
+	// 最初の表示のときに呼ばれることもある（そのときは何もしない）。離れていたページに戻ってきたとき（同じ投稿を開き直したとき）は、改めて取り直しを頼む
 	const reopened = !originActive;
 	originActive = true;
 	if (!canFetchOrigin) return;
 	if (reopened) {
-		originPolls = 0;
-		originListsRequested = tab.value === 'renotes' || tab.value === 'reactions';
-		refreshOrigin(originListsRequested);
-	} else if (originSyncing && originPollTimer == null) {
+		startOriginRefresh();
+	} else if ((originSyncing || originResolving) && originPollTimer == null) {
 		refreshOrigin(false);
 	}
 });
@@ -814,26 +847,6 @@ const keymap = {
 
 .tab_reactions {
 	padding: 16px;
-}
-
-.tab_origin {
-	padding: 16px;
-}
-
-// タブが 4 つになると狭い画面で文字が折れるので、アイコンを省いて詰める
-@container (max-width: 450px) {
-	.tabsWithOrigin .tab {
-		padding-left: 2px;
-		padding-right: 2px;
-		font-size: 0.9em;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-
-		> i {
-			display: none;
-		}
-	}
 }
 
 .reactionTabs {

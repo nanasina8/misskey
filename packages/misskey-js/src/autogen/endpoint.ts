@@ -150,6 +150,7 @@ import type {
 	AdminInviteListRequest,
 	AdminInviteListResponse,
 	AdminMetaResponse,
+	AdminOriginEngagementHealthResponse,
 	AdminOriginEngagementHostsRequest,
 	AdminOriginEngagementHostsResponse,
 	AdminOriginEngagementNotesRequest,
@@ -884,6 +885,7 @@ export type Endpoints = {
 	'admin/invite/create': { req: AdminInviteCreateRequest; res: AdminInviteCreateResponse };
 	'admin/invite/list': { req: AdminInviteListRequest; res: AdminInviteListResponse };
 	'admin/meta': { req: EmptyRequest; res: AdminMetaResponse };
+	'admin/origin-engagement/health': { req: EmptyRequest; res: AdminOriginEngagementHealthResponse };
 	'admin/origin-engagement/hosts': { req: AdminOriginEngagementHostsRequest; res: AdminOriginEngagementHostsResponse };
 	'admin/origin-engagement/notes': { req: AdminOriginEngagementNotesRequest; res: AdminOriginEngagementNotesResponse };
 	'admin/origin-engagement/status': { req: EmptyRequest; res: AdminOriginEngagementStatusResponse };

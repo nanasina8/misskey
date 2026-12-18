@@ -791,6 +791,31 @@ export class MiMeta {
 	public enableNoteOriginEngagementSweep: boolean;
 
 	/**
+	 * 裏の定期取得で、誰が反応したかの一覧も取る投稿のしきい値（発信元のリアクション＋リノートがこの数以上）。
+	 * はなみTL の人気の候補に入っている投稿は、この数に届かなくても取る。0 なら裏では一覧を取らない（開いたときだけ取る）。
+	 */
+	@Column('integer', {
+		default: 10,
+	})
+	public noteOriginEngagementListThreshold: number;
+
+	/**
+	 * 一覧に出てきた、まだこのサーバーが知らない人を新しく登録する人数の上限（直近 24 時間に登録を試す人数）。0 なら新しく登録しない。
+	 */
+	@Column('integer', {
+		default: 1000,
+	})
+	public noteOriginEngagementDailyNewUsers: number;
+
+	/**
+	 * 発信元から取った一覧（誰が反応したか）を残す日数。投稿からこの日数がたったら消す（開けば取り直す）。0 なら消さない。
+	 */
+	@Column('integer', {
+		default: 30,
+	})
+	public noteOriginEngagementListRetentionDays: number;
+
+	/**
 	 * はなみTL の人気の点数に、発信元にだけある反応を足すときの重み（連合で届いた反応 1 件 = 1）。0 なら足さない。
 	 */
 	@Column('real', {

@@ -8,6 +8,8 @@ import { afterAll, beforeAll, describe, test, vi } from 'vitest';
 process.env.NODE_ENV = 'test';
 
 import * as assert from 'node:assert';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import type { Repository } from 'typeorm';
 import type * as misskey from 'misskey-js';
 import { genAidx } from '@/misc/id/aidx.js';
@@ -19,7 +21,7 @@ import { MiBlocking } from '@/models/Blocking.js';
 import { MiNoteOriginEngagement } from '@/models/NoteOriginEngagement.js';
 import { MiNoteOriginReaction } from '@/models/NoteOriginReaction.js';
 import { MiNoteOriginRenote } from '@/models/NoteOriginRenote.js';
-import { api, initTestDb, post, signup, uploadFile } from '../utils.js';
+import { api, initTestDb, port, post, signup, uploadFile } from '../utils.js';
 
 const HOUR = 1000 * 60 * 60;
 
@@ -64,6 +66,12 @@ describe('他のサーバーの投稿の反応（発信元から取得）', () =
 		admin = await signup({ username: 'origin_admin' });
 		alice = await signup({ username: 'origin_alice' });
 
+		// テストでは、一覧に出てきた知らない人を相手のサーバーへ取りに行かせない（登録の動きは単体テストで確かめる）
+		assert.strictEqual((await api('admin/update-meta', { noteOriginEngagementDailyNewUsers: 0 }, admin)).status, 204);
+		await vi.waitFor(async () => {
+			assert.strictEqual((await api('admin/origin-engagement/status', {}, admin)).body.dailyNewUsers, 0);
+		}, { timeout: 5000, interval: 100 });
+
 		const author = await createRemoteUser('author', 'origin.example');
 		bob = await createRemoteUser('bob', 'origin.example');
 		carol = await createRemoteUser('carol', 'third.example');
@@ -96,6 +104,7 @@ describe('他のサーバーの投稿の反応（発信元から取得）', () =
 			reactionEmojis: { ':neko@origin.example:': 'https://origin.example/emoji/neko.webp' },
 			listStatus: 'done',
 			listSyncedAt: new Date(),
+			renoteListSyncedAt: new Date(),
 			reactionListComplete: true,
 			renoteListComplete: true,
 			unresolvedUserCount: 1,
@@ -127,6 +136,10 @@ describe('他のサーバーの投稿の反応（発信元から取得）', () =
 		});
 	}, 1000 * 60 * 2);
 
+	afterAll(async () => {
+		await api('admin/update-meta', { noteOriginEngagementDailyNewUsers: 1000 }, admin);
+	});
+
 	describe('一般の人には、普通の数・一覧として見える', () => {
 		test('投稿の数は、連合で届いた数と発信元の数の大きい方（取得経路などは出さない）', async () => {
 			const res = await api('notes/show', { noteId: remoteNote.id }, alice);
@@ -142,7 +155,10 @@ describe('他のサーバーの投稿の反応（発信元から取得）', () =
 		test('取り直しの API も、普通の投稿と同じ形の数だけを返す', async () => {
 			const res = await api('notes/origin-engagement/refresh', { noteId: remoteNote.id, syncLists: true }, alice);
 			assert.strictEqual(res.status, 200);
-			assert.deepStrictEqual(res.body, {
+			// まだ登録できていない人（dan）がいるので、開いたときに登録の続きを始める。終わるまで resolving が true
+			const { resolving, ...counts } = res.body;
+			assert.strictEqual(typeof resolving, 'boolean');
+			assert.deepStrictEqual(counts, {
 				reactions: { '👍': 2, ':neko@origin.example:': 2, '❤': 1 },
 				reactionEmojis: { 'neko@origin.example': 'https://origin.example/emoji/neko.webp' },
 				reactionLocalEmojis: {},
@@ -150,7 +166,23 @@ describe('他のサーバーの投稿の反応（発信元から取得）', () =
 				renoteCount: 3,
 				syncing: false,
 			});
+			await vi.waitFor(async () => {
+				const again = await api('notes/origin-engagement/refresh', { noteId: remoteNote.id }, alice);
+				assert.strictEqual(again.body.resolving, false);
+			}, { timeout: 10000, interval: 100 });
 			assert.strictEqual((await api('notes/origin-engagement/refresh', { noteId: remoteNote.id })).status, 401);
+		});
+
+		test('カーソルを乗せたときの取り直しは、乗せた一覧だけを頼み、人の登録は始めない', async () => {
+			for (const trigger of ['reactionsHover', 'renotesHover'] as const) {
+				const res = await api('notes/origin-engagement/refresh', { noteId: remoteNote.id, syncLists: true, trigger }, alice);
+				assert.strictEqual(res.status, 200, trigger);
+				// 取ったばかりなので、発信元へは頼まない
+				assert.strictEqual(res.body.syncing, false, trigger);
+				assert.strictEqual(res.body.resolving, false, trigger);
+				assert.strictEqual(res.body.reactionCount, 5, trigger);
+			}
+			assert.strictEqual((await api('notes/origin-engagement/refresh', { noteId: remoteNote.id, syncLists: true, trigger: 'unknown' as never }, alice)).status, 400);
 		});
 
 		test('リアクションした人の一覧に、発信元から取った人（このサーバーに登録できた人）も普通に混ざる', async () => {
@@ -196,6 +228,7 @@ describe('他のサーバーの投稿の反応（発信元から取得）', () =
 				['admin/origin-engagement/hosts', {}],
 				['admin/origin-engagement/notes', { host: 'origin.example' }],
 				['admin/origin-engagement/status', {}],
+				['admin/origin-engagement/health', {}],
 			] as const;
 			for (const [endpoint, params] of calls) {
 				assert.strictEqual((await api(endpoint, params as never, alice)).status, 403, endpoint);
@@ -303,6 +336,137 @@ describe('他のサーバーの投稿の反応（発信元から取得）', () =
 		} finally {
 			assert.strictEqual((await api('admin/update-meta', { enableNoteOriginEngagementSweep: true, noteOriginEngagementRankingWeight: 0.5 }, admin)).status, 204);
 		}
+	});
+
+	test('管理画面: 裏で一覧を取る数・新しく登録する人数の上限・一覧を残す日数を変えられる', async () => {
+		const before = (await api('admin/meta', {}, admin)).body;
+		assert.strictEqual(before.noteOriginEngagementListThreshold, 10);
+		assert.strictEqual(before.noteOriginEngagementDailyNewUsers, 0);
+		assert.strictEqual(before.noteOriginEngagementListRetentionDays, 30);
+
+		assert.strictEqual((await api('admin/update-meta', { noteOriginEngagementListThreshold: 20, noteOriginEngagementDailyNewUsers: 300, noteOriginEngagementListRetentionDays: 0 }, admin)).status, 204);
+		try {
+			const adminMeta = await api('admin/meta', {}, admin);
+			assert.strictEqual(adminMeta.body.noteOriginEngagementListThreshold, 20);
+			assert.strictEqual(adminMeta.body.noteOriginEngagementDailyNewUsers, 300);
+			assert.strictEqual(adminMeta.body.noteOriginEngagementListRetentionDays, 0);
+			await vi.waitFor(async () => {
+				const status = await api('admin/origin-engagement/status', {}, admin);
+				assert.strictEqual(status.body.listThreshold, 20);
+				assert.strictEqual(status.body.dailyNewUsers, 300);
+				assert.strictEqual(status.body.listRetentionDays, 0);
+			}, { timeout: 5000, interval: 100 });
+			for (const bad of [{ noteOriginEngagementListThreshold: -1 }, { noteOriginEngagementDailyNewUsers: 1.5 }, { noteOriginEngagementListRetentionDays: 100000 }]) {
+				assert.strictEqual((await api('admin/update-meta', bad, admin)).status, 400, JSON.stringify(bad));
+			}
+		} finally {
+			assert.strictEqual((await api('admin/update-meta', { noteOriginEngagementListThreshold: 10, noteOriginEngagementDailyNewUsers: 0, noteOriginEngagementListRetentionDays: 30 }, admin)).status, 204);
+			await vi.waitFor(async () => {
+				assert.strictEqual((await api('admin/origin-engagement/status', {}, admin)).body.dailyNewUsers, 0);
+			}, { timeout: 5000, interval: 100 });
+		}
+	});
+
+	describe('監視（API だけで様子を確かめる）', () => {
+		const script = fileURLToPath(new URL('../../../../scripts/hanami-origin-engagement-monitor.mjs', import.meta.url));
+
+		/** 監視の道具を動かす（トークンは環境変数で渡す） */
+		function runMonitor(token: string, args: string[] = []): Promise<{ code: number; stdout: string; stderr: string }> {
+			return new Promise(resolve => {
+				execFile(process.execPath, [script, '--url', `http://127.0.0.1:${port}`, ...args], { env: { ...process.env, MISSKEY_TOKEN: token }, timeout: 30000 }, (err, stdout, stderr) => {
+					resolve({ code: err == null ? 0 : typeof err.code === 'number' ? err.code : -1, stdout, stderr });
+				});
+			});
+		}
+
+		// テスト用のサーバーは「連合しない」が既定。連合を止めていると「機能を止めている」としか返らないので、この間だけ連合する設定にする
+		// （新しい人を登録しない設定にしてあり、一覧も取ったばかりなので、ほかのサーバーへは何も頼まない）
+		beforeAll(async () => {
+			assert.strictEqual((await api('admin/update-meta', { federation: 'all' }, admin)).status, 204);
+			await vi.waitFor(async () => {
+				assert.strictEqual((await api('admin/origin-engagement/health', {}, admin)).body.settings.federationEnabled, true);
+			}, { timeout: 5000, interval: 100 });
+		});
+
+		afterAll(async () => {
+			assert.strictEqual((await api('admin/update-meta', { federation: 'none' }, admin)).status, 204);
+			await vi.waitFor(async () => {
+				assert.strictEqual((await api('admin/origin-engagement/health', {}, admin)).body.settings.federationEnabled, false);
+			}, { timeout: 5000, interval: 100 });
+		});
+
+		test('連合を止めているサーバーでは、機能を止めているとだけ返す', async () => {
+			assert.strictEqual((await api('admin/update-meta', { federation: 'none' }, admin)).status, 204);
+			try {
+				await vi.waitFor(async () => {
+					const res = await api('admin/origin-engagement/health', {}, admin);
+					assert.deepStrictEqual(res.body.issues, [{ code: 'disabled', severity: 'info', value: null, threshold: null }]);
+					assert.strictEqual(res.body.severity, 'info');
+				}, { timeout: 5000, interval: 100 });
+			} finally {
+				assert.strictEqual((await api('admin/update-meta', { federation: 'all' }, admin)).status, 204);
+				await vi.waitFor(async () => {
+					assert.strictEqual((await api('admin/origin-engagement/health', {}, admin)).body.settings.federationEnabled, true);
+				}, { timeout: 5000, interval: 100 });
+			}
+		});
+
+		test('様子の集計を返す（設定・定期取得・取れている割合・人の登録・見つかった問題）', async () => {
+			const res = await api('admin/origin-engagement/health', {}, admin);
+			assert.strictEqual(res.status, 200);
+			const health = res.body;
+			assert.ok(['ok', 'info', 'warn', 'error'].includes(health.severity));
+			assert.ok(!Number.isNaN(Date.parse(health.generatedAt)));
+			assert.deepStrictEqual(health.settings, {
+				enabled: true, sweepEnabled: true, federationEnabled: true,
+				listThreshold: 10, dailyNewUsers: 0, listRetentionDays: 30, rankingWeight: 0.5, ignoredHostCount: 0,
+			});
+			// 新しい人を登録しない設定にしてあることを、お知らせとして挙げる
+			assert.deepStrictEqual(health.issues.find(x => x.code === 'registrationOff'), { code: 'registrationOff', severity: 'info', value: null, threshold: null });
+			assert.ok(health.issues.every(x => ['info', 'warn', 'error'].includes(x.severity)));
+			assert.strictEqual(typeof health.sweep.runs24h, 'number');
+			assert.strictEqual(typeof health.stats.eligible, 'number');
+			// 一覧に出てきたが、まだ登録できていない人（dan。リアクションとリノートの両方に出るが 1 人と数える）
+			assert.ok(health.people.pendingActors >= 1);
+			assert.strictEqual(health.people.dailyCap, 0);
+			assert.deepStrictEqual(Object.keys(health.people.failures24h).sort(), ['gone', 'invalid', 'noLookup', 'rateLimited', 'refused', 'temporary']);
+			// 発信元から取った行と、そのうち人を結び付けられた行（carol の 1 行だけが結び付いている）
+			assert.ok(health.lists.reactionRows >= 2);
+			assert.ok(health.lists.reactionRowsLinked >= 1 && health.lists.reactionRowsLinked < health.lists.reactionRows);
+			assert.strictEqual(health.hourly.length, 24);
+			// 開いた・乗せたときの取得を見送った回数（このテストでは見送っていない）
+			assert.deepStrictEqual(health.onDemand, { listDeclinedBusy24h: 0, listDeclinedBudget24h: 0, statsDeclinedBudget24h: 0 });
+			assert.ok(Array.isArray(health.popular.worst) && Array.isArray(health.people.pausedHosts) && Array.isArray(health.people.failingHosts));
+		});
+
+		test('監視の道具は、API だけで様子を読み、重さを終了コードで返す', async () => {
+			const health = (await api('admin/origin-engagement/health', {}, admin)).body;
+			const expectedCode = health.severity === 'error' ? 2 : health.severity === 'warn' ? 1 : 0;
+
+			const summary = await runMonitor(admin.token);
+			assert.strictEqual(summary.code, expectedCode, summary.stderr);
+			assert.match(summary.stdout, /^発信元の反応の様子: /);
+			assert.match(summary.stdout, /一覧に出てきた知らない人を、登録しない設定です。/);
+			assert.match(summary.stdout, /まだ登録できていない人: \d/);
+			assert.match(summary.stdout, /開いた・乗せたときの取得を見送った回数（24 時間）: 一覧 0/);
+			// トークンは出さない
+			assert.ok(!summary.stdout.includes(admin.token) && !summary.stderr.includes(admin.token));
+
+			const json = await runMonitor(admin.token, ['--json']);
+			assert.strictEqual(json.code, expectedCode);
+			assert.deepStrictEqual(Object.keys(JSON.parse(json.stdout)).sort(), ['generatedAt', 'hourly', 'issues', 'lists', 'onDemand', 'people', 'popular', 'settings', 'severity', 'stats', 'sweep']);
+		});
+
+		test('監視の道具は、トークンが違う・権限が無いときは「確かめられなかった」（3）で終わる', async () => {
+			const wrong = await runMonitor('wrongtoken0000000');
+			assert.strictEqual(wrong.code, 3);
+			assert.match(wrong.stderr, /確かめられませんでした/);
+
+			// モデレーターでない人のトークン
+			const denied = await runMonitor(alice.token);
+			assert.strictEqual(denied.code, 3);
+			assert.match(denied.stderr, /権限がありません/);
+		});
 	});
 
 	test('管理画面: 信用しないサーバーにすると、一般の人の表示から外れ、内訳では「信用しない」になる', async () => {

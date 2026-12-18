@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/vue';
 import { nextTick, ref, unref } from 'vue';
+import type { Ref } from 'vue';
 import type * as Misskey from 'misskey-js';
 import { preferReactive, preferState } from '../setup.unit.js';
 import MkReactionsViewer from '@/components/MkReactionsViewer.vue';
@@ -128,7 +129,11 @@ describe('muted reaction groups', () => {
 		await waitFor(() => expect(misskeyApi).toHaveBeenCalledWith('notes/reactions', expect.objectContaining({
 			noteId: 'note', types: expect.arrayContaining([':blob@a.test:', ':blob@b.test:', '❤']), limit: 10,
 		})));
-		expect(os.popup).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ users: [user], count: 9 }), expect.anything());
+		// 利用者の一覧は、発信元から取れた分で入れ替えられるように ref で渡している
+		await waitFor(() => expect(os.popup).toHaveBeenCalled());
+		const details = vi.mocked(os.popup).mock.calls.at(-1)![1] as { users: Ref<Misskey.entities.UserLite[]>; count: number };
+		expect(unref(details.users)).toEqual([user]);
+		expect(details.count).toBe(9);
 		expect(view.container.querySelector('img')).toBeNull();
 	});
 
@@ -251,8 +256,8 @@ describe('muted reaction groups', () => {
 			await nextTick();
 		}
 		await waitFor(() => expect(os.popup).toHaveBeenCalled());
-		const details = vi.mocked(os.popup).mock.calls.at(-1)![1] as { users: Misskey.entities.UserLite[] };
-		expect(details.users.map(user => user.id)).toEqual([
+		const details = vi.mocked(os.popup).mock.calls.at(-1)![1] as { users: Ref<Misskey.entities.UserLite[]> };
+		expect(unref(details.users).map(user => user.id)).toEqual([
 			'user59', 'user58', 'user49', 'user48', 'user39', 'user38', 'user29', 'user28', 'user19', 'user18',
 		]);
 		const queries = vi.mocked(misskeyApi).mock.calls.map(([, data]) => data as { types: string[]; limit: number });

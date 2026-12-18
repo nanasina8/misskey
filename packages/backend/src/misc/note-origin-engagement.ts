@@ -202,17 +202,22 @@ function parseMisskeyUser(user: unknown, originHost: string): OriginActor | null
 
 /**
  * Misskey `notes/reactions` の 1 ページ分。
- * `lastId` は次のページを頼むときの untilId（中身を捨てた行があっても進めるよう、生の最後の ID を返す）。
+ * `lastId` は次のページを頼むときの untilId / sinceId（中身を捨てた行があっても進めるよう、生の最後の ID を返す）。
+ * `firstId` は生の最初の ID（新しい順のページなら、いちばん新しいもの）。
  */
-export function parseMisskeyReactionPage(body: unknown, originHost: string, selfHost: string): { items: OriginReactionItem[]; rawCount: number; lastId: string | null } | null {
+export function parseMisskeyReactionPage(body: unknown, originHost: string, selfHost: string): { items: OriginReactionItem[]; rawCount: number; firstId: string | null; lastId: string | null } | null {
 	if (!Array.isArray(body)) return null;
 
 	const items: OriginReactionItem[] = [];
+	let firstId: string | null = null;
 	let lastId: string | null = null;
 
 	for (const row of body) {
 		if (!isRecord(row)) continue;
-		if (typeof row.id === 'string' && /^[a-zA-Z0-9]{1,64}$/.test(row.id)) lastId = row.id;
+		if (typeof row.id === 'string' && /^[a-zA-Z0-9]{1,64}$/.test(row.id)) {
+			firstId ??= row.id;
+			lastId = row.id;
+		}
 		const actor = parseMisskeyUser(row.user, originHost);
 		const reaction = normalizeMisskeyReaction(row.type, originHost, selfHost);
 		if (actor == null || reaction == null) continue;
@@ -224,21 +229,23 @@ export function parseMisskeyReactionPage(body: unknown, originHost: string, self
 		});
 	}
 
-	return { items, rawCount: body.length, lastId };
+	return { items, rawCount: body.length, firstId, lastId };
 }
 
 /**
  * Misskey `notes/renotes` の 1 ページ分。
  */
-export function parseMisskeyRenotePage(body: unknown, originHost: string): { items: OriginRenoteItem[]; rawCount: number; lastId: string | null } | null {
+export function parseMisskeyRenotePage(body: unknown, originHost: string): { items: OriginRenoteItem[]; rawCount: number; firstId: string | null; lastId: string | null } | null {
 	if (!Array.isArray(body)) return null;
 
 	const items: OriginRenoteItem[] = [];
+	let firstId: string | null = null;
 	let lastId: string | null = null;
 
 	for (const row of body) {
 		if (!isRecord(row)) continue;
 		if (typeof row.id !== 'string' || !/^[a-zA-Z0-9]{1,64}$/.test(row.id)) continue;
+		firstId ??= row.id;
 		lastId = row.id;
 		const actor = parseMisskeyUser(row.user, originHost);
 		if (actor == null) continue;
@@ -257,7 +264,16 @@ export function parseMisskeyRenotePage(body: unknown, originHost: string): { ite
 		});
 	}
 
-	return { items, rawCount: body.length, lastId };
+	return { items, rawCount: body.length, firstId, lastId };
+}
+
+/**
+ * 発信元での ID の新しさを比べる（Misskey 系の ID は、同じ長さなら文字の順が時刻の順）。a の方が新しければ正。
+ * 続きだけを取り足すとき、相手が sinceId を見ているかを確かめるのに使う。
+ */
+export function compareOriginIds(a: string, b: string): number {
+	if (a.length !== b.length) return a.length - b.length;
+	return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**

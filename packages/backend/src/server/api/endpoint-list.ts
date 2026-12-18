@@ -106,6 +106,7 @@ export * as 'admin/hanami/suggestion-events-export' from './endpoints/admin/hana
 export * as 'admin/invite/create' from './endpoints/admin/invite/create.js';
 export * as 'admin/invite/list' from './endpoints/admin/invite/list.js';
 export * as 'admin/meta' from './endpoints/admin/meta.js';
+export * as 'admin/origin-engagement/health' from './endpoints/admin/origin-engagement/health.js';
 export * as 'admin/origin-engagement/hosts' from './endpoints/admin/origin-engagement/hosts.js';
 export * as 'admin/origin-engagement/notes' from './endpoints/admin/origin-engagement/notes.js';
 export * as 'admin/origin-engagement/status' from './endpoints/admin/origin-engagement/status.js';

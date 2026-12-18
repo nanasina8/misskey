@@ -25,6 +25,12 @@ export const meta = {
 			enabled: { type: 'boolean', optional: false, nullable: false },
 			sweepEnabled: { type: 'boolean', optional: false, nullable: false },
 			rankingWeight: { type: 'number', optional: false, nullable: false },
+			// 裏で「誰が反応したか」の一覧も取る投稿のしきい値（発信元の反応の数。0 なら裏では取らない）
+			listThreshold: { type: 'number', optional: false, nullable: false },
+			// 一覧に出てきた知らない人を、新しく登録する人数の上限（直近 24 時間。0 なら登録しない）
+			dailyNewUsers: { type: 'number', optional: false, nullable: false },
+			// 一覧を残す日数（0 なら消さない）
+			listRetentionDays: { type: 'number', optional: false, nullable: false },
 			// 管理者が「信用しない」にしているサーバー（モデレーターも見られるよう、admin/meta とは別にここで返す）
 			ignoredHosts: {
 				type: 'array', optional: false, nullable: false,
@@ -51,6 +57,21 @@ export const meta = {
 						hostsSkipped: { type: 'number', optional: false, nullable: false },
 						credited: { type: 'number', optional: false, nullable: false },
 						truncated: { type: 'boolean', optional: false, nullable: false },
+						// 誰が反応したかの一覧（取る時期が来ていた投稿・取れた投稿・失敗した投稿・頼みごと・増えた行・取りきれなかったか）
+						listsDue: { type: 'number', optional: false, nullable: false },
+						listsSynced: { type: 'number', optional: false, nullable: false },
+						listsFailed: { type: 'number', optional: false, nullable: false },
+						listRequests: { type: 'number', optional: false, nullable: false },
+						listRows: { type: 'number', optional: false, nullable: false },
+						listsTruncated: { type: 'boolean', optional: false, nullable: false },
+						// 人の結び付け（結び付けた行・新しく登録を試した人・登録できた人・できなかった人・1 日の上限に届いたか）
+						peopleLinked: { type: 'number', optional: false, nullable: false },
+						peopleAttempted: { type: 'number', optional: false, nullable: false },
+						peopleRegistered: { type: 'number', optional: false, nullable: false },
+						peopleFailed: { type: 'number', optional: false, nullable: false },
+						peopleCapReached: { type: 'boolean', optional: false, nullable: false },
+						// 残す日数を過ぎて、一覧を消した投稿の数
+						expiredLists: { type: 'number', optional: false, nullable: false },
 					},
 				},
 			},
@@ -99,6 +120,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				enabled: this.serverSettings.enableNoteOriginEngagement,
 				sweepEnabled: this.serverSettings.enableNoteOriginEngagementSweep,
 				rankingWeight: this.serverSettings.noteOriginEngagementRankingWeight,
+				listThreshold: this.serverSettings.noteOriginEngagementListThreshold,
+				dailyNewUsers: this.serverSettings.noteOriginEngagementDailyNewUsers,
+				listRetentionDays: this.serverSettings.noteOriginEngagementListRetentionDays,
 				ignoredHosts: this.serverSettings.noteOriginEngagementIgnoredHosts,
 				runs: runs.map(run => ({
 					startedAt: run.startedAt.toISOString(),
@@ -114,6 +138,18 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					hostsSkipped: run.hostsSkipped,
 					credited: run.credited,
 					truncated: run.truncated,
+					listsDue: run.lists.due,
+					listsSynced: run.lists.synced,
+					listsFailed: run.lists.failed,
+					listRequests: run.lists.requests,
+					listRows: run.lists.rows,
+					listsTruncated: run.lists.truncated,
+					peopleLinked: run.people.linked,
+					peopleAttempted: run.people.attempted,
+					peopleRegistered: run.people.registered,
+					peopleFailed: run.people.failed,
+					peopleCapReached: run.people.capReached,
+					expiredLists: run.expiredLists,
 				})),
 				skippedHosts: skippedHosts.map(x => ({
 					host: x.host,

@@ -9,7 +9,7 @@ import { Endpoint } from '@/server/api/endpoint-base.js';
 import { ApiError } from '@/server/api/error.js';
 import { GetterService } from '@/server/api/GetterService.js';
 import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
-import { NoteOriginEngagementService } from '@/core/NoteOriginEngagementService.js';
+import { NoteOriginEngagementService, type NoteOriginListTrigger } from '@/core/NoteOriginEngagementService.js';
 import { DI } from '@/di-symbols.js';
 
 export const meta = {
@@ -36,6 +36,8 @@ export const meta = {
 			renoteCount: { type: 'number', optional: false, nullable: false },
 			// 誰が反応したかの一覧を、裏で取っているところか（終わったら一覧を読み直す）
 			syncing: { type: 'boolean', optional: false, nullable: false },
+			// 一覧に出てきた、まだ知らない人を登録しているところか（終わったら、もう一度一覧を読み直す）
+			resolving: { type: 'boolean', optional: false, nullable: false },
 		},
 	},
 
@@ -54,6 +56,10 @@ export const paramDef = {
 		noteId: { type: 'string', format: 'misskey:id' },
 		// true のとき、誰が反応したかの一覧の取得も（古ければ）裏で始める
 		syncLists: { type: 'boolean', default: false },
+		// 一覧を取りに行くきっかけ。
+		// open: 投稿の詳細を開いた（リアクションもリノートも取り、知らない人の登録も始める）
+		// reactionsHover / renotesHover: リアクション／リノートにカーソルを乗せた（乗せた方の一覧だけを取る）
+		trigger: { type: 'string', enum: ['open', 'reactionsHover', 'renotesHover'], default: 'open' },
 	},
 	required: ['noteId'],
 } as const;
@@ -82,7 +88,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				throw new ApiError(meta.errors.noSuchNote);
 			}
 
-			const view = await this.noteOriginEngagementService.get(note, { syncLists: ps.syncLists, requesterId: me.id });
+			const view = await this.noteOriginEngagementService.get(note, { syncLists: ps.syncLists, requesterId: me.id, trigger: ps.trigger satisfies NoteOriginListTrigger });
 
 			// 取り直した数を投稿の行に書いたので、読み直して普通の投稿と同じように数を作る
 			const fresh = await this.notesRepository.findOneBy({ id: note.id }) ?? note;
@@ -96,6 +102,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				renoteCount: packed.renoteCount,
 				// 信用しないサーバーは表示に混ぜないので、取っている途中でも待たせない
 				syncing: view.state !== 'ignored' && view.list.status === 'syncing',
+				resolving: view.state !== 'ignored' && view.list.resolving,
 			};
 		});
 	}

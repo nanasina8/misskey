@@ -140,6 +140,7 @@ describe('note-origin-engagement（発信元の返事の読み替え）', () => 
 
 			expect(page).toEqual({
 				rawCount: 2,
+				firstId: 'r2',
 				lastId: 'r1',
 				items: [
 					{ username: 'Bob', host: 'origin.example', actorUri: 'https://origin.example/users/u1', remoteId: 'r2', reaction: ':neko@origin.example:', reactedAt: new Date('2026-12-16T16:44:07.976Z') },
@@ -158,6 +159,7 @@ describe('note-origin-engagement（発信元の返事の読み替え）', () => 
 
 			expect(page?.items).toEqual([]);
 			expect(page?.rawCount).toBe(4);
+			expect(page?.firstId).toBe('r3');
 			expect(page?.lastId).toBe('r1');
 		});
 
@@ -174,6 +176,7 @@ describe('note-origin-engagement（発信元の返事の読み替え）', () => 
 				{ id: 'n1', createdAt: '2026-12-16T16:42:00.000Z', text: '引用です', user: { id: 'u1', username: 'bob', host: null } },
 			], ORIGIN);
 
+			expect(page?.firstId).toBe('n3');
 			expect(page?.lastId).toBe('n1');
 			expect(page?.items.map(x => [x.username, x.host, x.remoteUri, x.isQuote])).toEqual([
 				['dave', 'third.example', 'https://third.example/notes/zzz/activity', false],

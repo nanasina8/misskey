@@ -81,8 +81,17 @@ export class MiNoteOriginEngagement {
 	@Column('varchar', { length: 16, default: 'none' })
 	public listStatus: NoteOriginEngagementListStatus;
 
+	/** リアクションの一覧を最後に取った時刻（一覧の取得に失敗したときは、その時刻。すぐに取り直さないため）。 */
 	@Column('timestamp with time zone', { nullable: true })
 	public listSyncedAt: Date | null;
+
+	/**
+	 * リノートの一覧を最後に取った時刻。
+	 * 裏の定期取得では、リノートの一覧を取らない投稿がある（Misskey 系は 1 件ごとの返事が重いため）。
+	 * その分は、誰かが開いたときに取る。
+	 */
+	@Column('timestamp with time zone', { nullable: true })
+	public renoteListSyncedAt: Date | null;
 
 	/** 発信元の一覧を最後までめくれたか（上限で打ち切ったら false）。 */
 	@Column('boolean', { default: false })
@@ -91,9 +100,21 @@ export class MiNoteOriginEngagement {
 	@Column('boolean', { default: false })
 	public renoteListComplete: boolean;
 
-	/** 一覧に出てきたが、まだこのサーバーに登録できていない人の数。 */
+	/** 一覧に出てきたが、まだこのサーバーに登録できていない人の数（一覧を保存した時点。今の数は行を数える）。 */
 	@Column('integer', { default: 0 })
 	public unresolvedUserCount: number;
+
+	/** 一覧を取ったときの、発信元のリアクションの数。これより増えていたら、裏の定期取得で増えた分を取り足す。 */
+	@Column('integer', { nullable: true })
+	public listReactionCount: number | null;
+
+	/** 発信元のリアクションの一覧で、最後に見たいちばん新しいもの（発信元での ID）。続きだけを取り足すのに使う。 */
+	@Column('varchar', { length: 128, nullable: true })
+	public reactionListCursor: string | null;
+
+	/** 発信元のリノートの一覧で、最後に見たいちばん新しいもの（発信元での ID）。 */
+	@Column('varchar', { length: 128, nullable: true })
+	public renoteListCursor: string | null;
 
 	/** 裏の定期取得をどこまで済ませたか（0: まだ／1: 1 時間後／2: 6 時間後／3: 24 時間後）。 */
 	@Column('smallint', { default: 0 })

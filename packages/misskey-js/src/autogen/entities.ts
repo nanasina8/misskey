@@ -153,6 +153,7 @@ export type AdminInviteCreateResponse = operations['admin___invite___create']['r
 export type AdminInviteListRequest = operations['admin___invite___list']['requestBody']['content']['application/json'];
 export type AdminInviteListResponse = operations['admin___invite___list']['responses']['200']['content']['application/json'];
 export type AdminMetaResponse = operations['admin___meta']['responses']['200']['content']['application/json'];
+export type AdminOriginEngagementHealthResponse = operations['admin___origin-engagement___health']['responses']['200']['content']['application/json'];
 export type AdminOriginEngagementHostsRequest = operations['admin___origin-engagement___hosts']['requestBody']['content']['application/json'];
 export type AdminOriginEngagementHostsResponse = operations['admin___origin-engagement___hosts']['responses']['200']['content']['application/json'];
 export type AdminOriginEngagementNotesRequest = operations['admin___origin-engagement___notes']['requestBody']['content']['application/json'];

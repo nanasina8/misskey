@@ -684,6 +684,18 @@ export const meta = {
 				type: 'number',
 				optional: false, nullable: false,
 			},
+			noteOriginEngagementListThreshold: {
+				type: 'number',
+				optional: false, nullable: false,
+			},
+			noteOriginEngagementDailyNewUsers: {
+				type: 'number',
+				optional: false, nullable: false,
+			},
+			noteOriginEngagementListRetentionDays: {
+				type: 'number',
+				optional: false, nullable: false,
+			},
 			aiModerationEnabled: {
 				type: 'boolean',
 				optional: false, nullable: false,
@@ -919,6 +931,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				noteOriginEngagementIgnoredHosts: instance.noteOriginEngagementIgnoredHosts,
 				enableNoteOriginEngagementSweep: instance.enableNoteOriginEngagementSweep,
 				noteOriginEngagementRankingWeight: instance.noteOriginEngagementRankingWeight,
+				noteOriginEngagementListThreshold: instance.noteOriginEngagementListThreshold,
+				noteOriginEngagementDailyNewUsers: instance.noteOriginEngagementDailyNewUsers,
+				noteOriginEngagementListRetentionDays: instance.noteOriginEngagementListRetentionDays,
 				aiModerationEnabled: instance.aiModerationEnabled,
 				aiModerationNewAuthorDays: instance.aiModerationNewAuthorDays,
 				aiModerationDailyLimit: instance.aiModerationDailyLimit,

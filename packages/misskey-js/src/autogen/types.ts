@@ -863,6 +863,15 @@ export type paths = {
          */
         post: operations['admin___meta'];
     };
+    '/admin/origin-engagement/health': {
+        /**
+         * admin/origin-engagement/health
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:origin-engagement*
+         */
+        post: operations['admin___origin-engagement___health'];
+    };
     '/admin/origin-engagement/hosts': {
         /**
          * admin/origin-engagement/hosts
@@ -15617,6 +15626,9 @@ export interface operations {
                         noteOriginEngagementIgnoredHosts: string[];
                         enableNoteOriginEngagementSweep: boolean;
                         noteOriginEngagementRankingWeight: number;
+                        noteOriginEngagementListThreshold: number;
+                        noteOriginEngagementDailyNewUsers: number;
+                        noteOriginEngagementListRetentionDays: number;
                         aiModerationEnabled: boolean;
                         aiModerationNewAuthorDays: number;
                         aiModerationDailyLimit: number;
@@ -15665,6 +15677,192 @@ export interface operations {
             };
             /** @description I'm Ai */
             418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'admin___origin-engagement___health': {
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** Format: date-time */
+                        generatedAt: string;
+                        /** @enum {string} */
+                        severity: 'ok' | 'info' | 'warn' | 'error';
+                        issues: {
+                            /** @enum {string} */
+                            code: 'disabled' | 'sweepDisabled' | 'sweepNotRunning' | 'sweepTruncated' | 'statsBehind' | 'requestFailures' | 'listSweepOff' | 'listsWaiting' | 'listErrors' | 'popularListedLow' | 'onDemandDeclined' | 'registrationOff' | 'registrationFailing' | 'registrationCapReached' | 'registrationBacklog';
+                            /** @enum {string} */
+                            severity: 'info' | 'warn' | 'error';
+                            value: number | null;
+                            threshold: number | null;
+                        }[];
+                        settings: {
+                            enabled: boolean;
+                            sweepEnabled: boolean;
+                            federationEnabled: boolean;
+                            listThreshold: number;
+                            dailyNewUsers: number;
+                            listRetentionDays: number;
+                            rankingWeight: number;
+                            ignoredHostCount: number;
+                        };
+                        sweep: {
+                            /** Format: date-time */
+                            lastStartedAt: string | null;
+                            /** Format: date-time */
+                            lastFinishedAt: string | null;
+                            minutesSinceLastRun: number | null;
+                            lastDurationSec: number | null;
+                            runs24h: number;
+                            truncatedRuns24h: number;
+                            listTruncatedRuns24h: number;
+                            requests24h: number;
+                            failedRequests24h: number;
+                            skippedHostCount: number;
+                        };
+                        stats: {
+                            eligible: number;
+                            fetched: number;
+                            ok: number;
+                            coverage: number | null;
+                        };
+                        lists: {
+                            threshold: number;
+                            targets: number;
+                            done: number;
+                            waiting: number;
+                            error: number;
+                            reactionRows: number;
+                            reactionRowsLinked: number;
+                            renoteRows: number;
+                            renoteRowsLinked: number;
+                            synced24h: number;
+                            failed24h: number;
+                            rows24h: number;
+                        };
+                        people: {
+                            pendingActors: number;
+                            dailyCap: number;
+                            attempts24h: number;
+                            registered24h: number;
+                            failed24h: number;
+                            linkedRows24h: number;
+                            failures24h: {
+                                gone: number;
+                                refused: number;
+                                rateLimited: number;
+                                temporary: number;
+                                invalid: number;
+                                noLookup: number;
+                            };
+                            failingHosts: {
+                                host: string;
+                                reason: string;
+                                count: number;
+                            }[];
+                            pausedHosts: {
+                                host: string;
+                                /** @enum {string} */
+                                reason: 'refused' | 'rateLimited' | 'unreachable' | 'failing';
+                                /** Format: date-time */
+                                until: string;
+                            }[];
+                        };
+                        popular: {
+                            checked: number;
+                            displayedReactions: number;
+                            listedUsers: number;
+                            ratio: number | null;
+                            withoutList: number;
+                            worst: {
+                                /** Format: id */
+                                noteId: string;
+                                host: string;
+                                displayed: number;
+                                listed: number;
+                                unlinked: number;
+                                /** @enum {string|null} */
+                                listStatus: 'none' | 'syncing' | 'done' | 'error' | null;
+                            }[];
+                        };
+                        onDemand: {
+                            listDeclinedBusy24h: number;
+                            listDeclinedBudget24h: number;
+                            statsDeclinedBudget24h: number;
+                        };
+                        hourly: {
+                            /** Format: date-time */
+                            startedAt: string;
+                            originRequests: number;
+                            originFailed: number;
+                            listSynced: number;
+                            listFailed: number;
+                            listRows: number;
+                            linkedRows: number;
+                            resolveAttempted: number;
+                            resolveRegistered: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15871,6 +16069,9 @@ export interface operations {
                         enabled: boolean;
                         sweepEnabled: boolean;
                         rankingWeight: number;
+                        listThreshold: number;
+                        dailyNewUsers: number;
+                        listRetentionDays: number;
                         ignoredHosts: string[];
                         runs: {
                             /** Format: date-time */
@@ -15888,6 +16089,18 @@ export interface operations {
                             hostsSkipped: number;
                             credited: number;
                             truncated: boolean;
+                            listsDue: number;
+                            listsSynced: number;
+                            listsFailed: number;
+                            listRequests: number;
+                            listRows: number;
+                            listsTruncated: boolean;
+                            peopleLinked: number;
+                            peopleAttempted: number;
+                            peopleRegistered: number;
+                            peopleFailed: number;
+                            peopleCapReached: boolean;
+                            expiredLists: number;
                         }[];
                         skippedHosts: {
                             host: string;
@@ -19456,6 +19669,9 @@ export interface operations {
                     noteOriginEngagementIgnoredHosts?: string[] | null;
                     enableNoteOriginEngagementSweep?: boolean;
                     noteOriginEngagementRankingWeight?: number;
+                    noteOriginEngagementListThreshold?: number;
+                    noteOriginEngagementDailyNewUsers?: number;
+                    noteOriginEngagementListRetentionDays?: number;
                     aiModerationEnabled?: boolean;
                     aiModerationNewAuthorDays?: number;
                     aiModerationDailyLimit?: number;
@@ -38533,6 +38749,11 @@ export interface operations {
                     noteId: string;
                     /** @default false */
                     syncLists?: boolean;
+                    /**
+                     * @default open
+                     * @enum {string}
+                     */
+                    trigger?: 'open' | 'reactionsHover' | 'renotesHover';
                 };
             };
         };
@@ -38556,6 +38777,7 @@ export interface operations {
                         reactionCount: number;
                         renoteCount: number;
                         syncing: boolean;
+                        resolving: boolean;
                     };
                 };
             };

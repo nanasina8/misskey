@@ -255,6 +255,12 @@ export const paramDef = {
 		enableNoteOriginEngagementSweep: { type: 'boolean' },
 		// はなみTL の人気に、発信元にだけある反応を足すときの重み（連合で届いた反応 1 件 = 1）。0 なら足さない
 		noteOriginEngagementRankingWeight: { type: 'number', minimum: 0, maximum: 2 },
+		// 裏の定期取得で「誰が反応したか」の一覧も取る投稿のしきい値（発信元のリアクション＋リノートの数）。0 なら裏では一覧を取らない
+		noteOriginEngagementListThreshold: { type: 'integer', minimum: 0, maximum: 100000 },
+		// 一覧に出てきた知らない人を、新しく登録する人数の上限（直近 24 時間）。0 なら新しく登録しない
+		noteOriginEngagementDailyNewUsers: { type: 'integer', minimum: 0, maximum: 100000 },
+		// 一覧を残す日数。0 なら消さない
+		noteOriginEngagementListRetentionDays: { type: 'integer', minimum: 0, maximum: 3650 },
 		aiModerationEnabled: { type: 'boolean' },
 		aiModerationNewAuthorDays: { type: 'integer', minimum: 1, maximum: 90 },
 		aiModerationDailyLimit: { type: 'integer', minimum: 0, maximum: 10000 },
@@ -860,6 +866,18 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			if (ps.noteOriginEngagementRankingWeight !== undefined) {
 				set.noteOriginEngagementRankingWeight = ps.noteOriginEngagementRankingWeight;
+			}
+
+			if (ps.noteOriginEngagementListThreshold !== undefined) {
+				set.noteOriginEngagementListThreshold = ps.noteOriginEngagementListThreshold;
+			}
+
+			if (ps.noteOriginEngagementDailyNewUsers !== undefined) {
+				set.noteOriginEngagementDailyNewUsers = ps.noteOriginEngagementDailyNewUsers;
+			}
+
+			if (ps.noteOriginEngagementListRetentionDays !== undefined) {
+				set.noteOriginEngagementListRetentionDays = ps.noteOriginEngagementListRetentionDays;
 			}
 
 			if (ps.aiModerationEnabled !== undefined) {

@@ -18,7 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, inject, onMounted, useTemplateRef, watch } from 'vue';
+import { computed, inject, onMounted, ref, useTemplateRef, watch } from 'vue';
 import * as Misskey from 'misskey-js';
 import { getUnicodeEmojiOrNull } from '@@/js/emojilist.js';
 import { getEmojiNameFromReaction, isLocalCustomEmojiReaction } from '@@/js/emoji-name.js';
@@ -40,6 +40,7 @@ import { DI } from '@/di.js';
 import { noteEvents } from '@/composables/use-note-capture.js';
 import { getEmojiMuteKey, mute as muteEmoji, unmute as unmuteEmoji, isMuted as isEmojiMuted } from '@/utility/emoji-mute.js';
 import { fetchReactionGroup, includesReaction } from '@/utility/HanaReactionGroups.js';
+import { reloadWhenOriginListsArrive } from '@/utility/note-origin-lists.js';
 import { addToEmojiPalette } from '@/utility/emoji-palette.js';
 import { haptic } from '@/utility/haptic.js';
 import { parseRemoteCustomEmojiReaction, getLocalEmojiReactionFor } from '@/utility/reaction-local-emoji.js';
@@ -270,13 +271,14 @@ if (!mock) {
 	useTooltip(buttonEl, async (showing) => {
 		if (buttonEl.value == null) return;
 
-		const reactions = await fetchReactionGroup({
+		const fetchUsers = async () => (await fetchReactionGroup({
 			noteId: props.noteId,
 			types: sources.value,
 			limit: 10,
-		});
+		})).map(x => x.user);
 
-		const users = reactions.map(x => x.user);
+		const users = ref(await fetchUsers());
+		if (buttonEl.value == null) return;
 
 		const { dispose } = os.popup(XDetails, {
 			showing,
@@ -284,9 +286,17 @@ if (!mock) {
 			users,
 			count: props.count,
 			anchorElement: buttonEl.value,
+			emojiUrl: displayEmojiUrl.value,
 		}, {
 			closed: () => dispose(),
 		});
+
+		// 他のサーバーの投稿は、誰がリアクションしたかを発信元からも取る。取れたら、出ている吹き出しの中身を入れ替える
+		if (props.note != null) {
+			reloadWhenOriginListsArrive(props.note, 'reactionsHover', showing, async () => {
+				users.value = await fetchUsers();
+			});
+		}
 	}, 100);
 }
 </script>
